@@ -1,6 +1,8 @@
 asgiref==3.13.0
 Django==5.2.19
 djangorestframework==3.18.3
+djangorestframework_simplejwt==5.5.1
 mysqlclient==2.2.7
+PyJWT==2.15.1
 python-dotenv==1.1.1
 sqlparse==0.6.1
