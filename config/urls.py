@@ -7,6 +7,7 @@ from inventory.views import EquipmentViewSet
 from smartconnect.views import (
     PersonaViewSet,
     PuntoAccesoViewSet,
+    RegistroView,
     TerrenoViewSet,
     VinculoLaboralViewSet,
     ViviendaViewSet,
@@ -22,6 +23,7 @@ router.register("vinculos-laborales", VinculoLaboralViewSet, basename="vinculo-l
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/registro/", RegistroView.as_view(), name="registro"),
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/", include(router.urls)),

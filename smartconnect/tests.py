@@ -350,6 +350,85 @@ class JwtAuthenticationApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
+class RegistroApiTests(APITestCase):
+    registration_url = "/api/registro/"
+    credentials = {
+        "username": "ana-perez",
+        "email": "ana@example.com",
+        "password": "Unusual-Safe-Password-873!",
+        "nombre": "Ana",
+        "apellido": "Pérez",
+    }
+
+    def test_public_registration_creates_linked_user_and_can_sign_in(self):
+        response = self.client.post(
+            self.registration_url,
+            self.credentials,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertNotIn("password", response.data)
+        self.assertEqual(response.data["username"], self.credentials["username"])
+        self.assertEqual(response.data["persona"]["nombre"], "Ana")
+
+        user = get_user_model().objects.get(username=self.credentials["username"])
+        self.assertTrue(user.check_password(self.credentials["password"]))
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+
+        profile = Usuario.objects.get(cuenta=user)
+        self.assertEqual(profile.persona.nombre, "Ana")
+        self.assertEqual(profile.persona.apellido, "Pérez")
+
+        token_response = self.client.post(
+            "/api/token/",
+            {
+                "username": self.credentials["username"],
+                "password": self.credentials["password"],
+            },
+            format="json",
+        )
+        self.assertEqual(token_response.status_code, status.HTTP_200_OK)
+
+        protected_response = self.client.get(
+            "/api/personas/",
+            HTTP_AUTHORIZATION=f"Bearer {token_response.data['access']}",
+        )
+        self.assertEqual(protected_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(protected_response.data), 1)
+
+    def test_registration_rejects_invalid_password_without_creating_records(self):
+        response = self.client.post(
+            self.registration_url,
+            {**self.credentials, "password": "12345678"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("password", response.data)
+        self.assertEqual(get_user_model().objects.count(), 0)
+        self.assertEqual(Persona.objects.count(), 0)
+        self.assertEqual(Usuario.objects.count(), 0)
+
+    def test_registration_rejects_existing_username(self):
+        get_user_model().objects.create_user(
+            username=self.credentials["username"],
+            password="Existing-Safe-Password-938!",
+        )
+
+        response = self.client.post(
+            self.registration_url,
+            self.credentials,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("username", response.data)
+        self.assertEqual(Persona.objects.count(), 0)
+        self.assertEqual(Usuario.objects.count(), 0)
+
+
 class TerrenoViviendaPuntoAccesoModelTests(TestCase):
     def setUp(self):
         self.administrador = Persona.objects.create(

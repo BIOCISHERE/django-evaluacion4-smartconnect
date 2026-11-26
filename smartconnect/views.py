@@ -1,11 +1,14 @@
 from django.db.models.deletion import ProtectedError
 from rest_framework.exceptions import APIException
+from rest_framework.generics import CreateAPIView
+from rest_framework.permissions import AllowAny
 from rest_framework.viewsets import ModelViewSet
 
 from .models import Persona, PuntoAcceso, Terreno, VinculoLaboral, Vivienda
 from .serializers import (
     PersonaSerializer,
     PuntoAccesoSerializer,
+    RegistroSerializer,
     TerrenoSerializer,
     VinculoLaboralSerializer,
     ViviendaSerializer,
@@ -24,6 +27,12 @@ class ProtectedDeleteModelViewSet(ModelViewSet):
             instance.delete()
         except ProtectedError as error:
             raise ProtectedDeleteConflict() from error
+
+
+class RegistroView(CreateAPIView):
+    serializer_class = RegistroSerializer
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
 
 class PersonaViewSet(ProtectedDeleteModelViewSet):

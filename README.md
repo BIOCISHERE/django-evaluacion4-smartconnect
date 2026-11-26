@@ -14,11 +14,15 @@ Cada recurso permite `GET` y `POST` en `/api/{recurso}/`, además de `GET`,
 `PUT`, `PATCH` y `DELETE` en `/api/{recurso}/{id}/`. Los endpoints están
 protegidos con JWT.
 
-Obtén tokens con `POST /api/token/` usando las credenciales de una cuenta
-Django y envía el access token en `Authorization: Bearer <access>`. Renueva el
-token de acceso con `POST /api/token/refresh/` y el refresh token. Las cuentas
-se crean en Django Admin; crea una `Persona` y vincúlala con la cuenta mediante
-el modelo `Usuario`.
+Registra una cuenta con `POST /api/registro/`, enviando `username`, `password`,
+`nombre` y `apellido`; `email` es opcional. El endpoint público crea la cuenta
+Django, una `Persona` y su vínculo `Usuario` en una sola operación. La
+contraseña se valida con las reglas de Django y no se devuelve en la respuesta.
+
+Luego obtén tokens con `POST /api/token/` usando `username` y `password`, y
+envía el access token en `Authorization: Bearer <access>`. Renueva el token de
+acceso con `POST /api/token/refresh/` y el refresh token. Las cuentas existentes
+también pueden seguir administrándose desde Django Admin.
 
 Por ahora JWT autentica y protege los CRUD, pero cualquier cuenta autenticada
 puede operar todos sus recursos. Los permisos por terreno y vivienda descritos
