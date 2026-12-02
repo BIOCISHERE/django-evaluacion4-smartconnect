@@ -27,6 +27,11 @@ class RegistroAccesoResultado(models.TextChoices):
     DENEGADO = "denegado", "Denegado"
 
 
+class RegistroAccesoCanal(models.TextChoices):
+    RFID = "rfid", "RFID"
+    APP = "app", "Aplicación"
+
+
 class Persona(models.Model):
     nombre = models.CharField(max_length=100)
     apellido = models.CharField(max_length=100)
@@ -213,6 +218,28 @@ class CredencialRFID(models.Model):
         return self.uid
 
 
+class DispositivoAcceso(models.Model):
+    punto_acceso = models.ForeignKey(
+        "PuntoAcceso",
+        on_delete=models.PROTECT,
+        related_name="dispositivos",
+    )
+    nombre = models.CharField(max_length=100)
+    clave_hash = models.CharField(max_length=128)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("punto_acceso", "nombre"),
+                name="dispositivo_punto_nombre_uniq",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.nombre} - {self.punto_acceso}"
+
+
 class Visita(models.Model):
     visitante = models.ForeignKey(
         Persona,
@@ -245,7 +272,10 @@ class RegistroAcceso(DomainValidatedModel):
         related_name="registros_acceso",
     )
     fecha_hora = models.DateTimeField()
-    canal = models.CharField(max_length=100)
+    canal = models.CharField(
+        max_length=100,
+        choices=RegistroAccesoCanal.choices,
+    )
     resultado = models.CharField(
         max_length=100,
         choices=RegistroAccesoResultado.choices,
@@ -265,6 +295,13 @@ class RegistroAcceso(DomainValidatedModel):
         blank=True,
     )
     uid_recibido = models.CharField(max_length=100, null=True, blank=True)
+    dispositivo = models.ForeignKey(
+        DispositivoAcceso,
+        on_delete=models.PROTECT,
+        related_name="registros_acceso",
+        null=True,
+        blank=True,
+    )
     visita = models.ForeignKey(
         Visita,
         on_delete=models.SET_NULL,
@@ -326,6 +363,16 @@ class RegistroAcceso(DomainValidatedModel):
             ):
                 errors["uid_recibido"] = (
                     "El UID recibido debe coincidir con la credencial reconocida."
+                )
+
+        if self.dispositivo_id:
+            if self.canal != RegistroAccesoCanal.RFID:
+                errors["dispositivo"] = (
+                    "Solo una solicitud RFID puede asociarse a un lector."
+                )
+            elif self.dispositivo.punto_acceso_id != self.punto_acceso_id:
+                errors["dispositivo"] = (
+                    "El lector debe estar asociado al punto del registro."
                 )
 
         if self.visita_id:

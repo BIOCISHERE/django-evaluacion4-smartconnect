@@ -1,14 +1,16 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import check_password, make_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient, APITestCase
 
 from .models import (
     CredencialRFID,
+    DispositivoAcceso,
     Persona,
     PermisoPunto,
     PuntoAcceso,
@@ -27,6 +29,7 @@ class AuthenticatedAPITestCase(APITestCase):
         self.auth_user = get_user_model().objects.create_user(
             username="api-test-user",
             password="test-password",
+            is_staff=True,
         )
         self.client.force_authenticate(user=self.auth_user)
 
@@ -300,6 +303,1092 @@ class PersonaApiTests(AuthenticatedAPITestCase):
         self.assertIn("nombre", too_long_nombre.data)
 
 
+class CredencialRFIDApiTests(AuthenticatedAPITestCase):
+    list_url = "/api/credenciales-rfid/"
+
+    def setUp(self):
+        super().setUp()
+        self.titular = Persona.objects.create(nombre="Ana", apellido="Pérez")
+
+    def test_create_list_and_retrieve_credencial(self):
+        response = self.client.post(
+            self.list_url,
+            {
+                "titular": self.titular.pk,
+                "uid": "RFID-001",
+                "estado": "activa",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["titular"], self.titular.pk)
+        self.assertEqual(response.data["uid"], "RFID-001")
+        credential_id = response.data["id"]
+
+        list_response = self.client.get(self.list_url)
+        self.assertEqual(list_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_response.data), 1)
+
+        detail_response = self.client.get(f"{self.list_url}{credential_id}/")
+        self.assertEqual(detail_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(detail_response.data["estado"], "activa")
+
+    def test_update_and_delete_credencial(self):
+        credential = CredencialRFID.objects.create(
+            titular=self.titular,
+            uid="RFID-002",
+            estado="activa",
+        )
+        detail_url = f"{self.list_url}{credential.pk}/"
+
+        update_response = self.client.patch(
+            detail_url,
+            {"estado": "suspendida"},
+            format="json",
+        )
+        self.assertEqual(update_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(update_response.data["estado"], "suspendida")
+
+        delete_response = self.client.delete(detail_url)
+        self.assertEqual(delete_response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(
+            self.client.get(detail_url).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+    def test_duplicate_uid_is_rejected(self):
+        CredencialRFID.objects.create(
+            titular=self.titular,
+            uid="RFID-003",
+            estado="activa",
+        )
+
+        response = self.client.post(
+            self.list_url,
+            {
+                "titular": self.titular.pk,
+                "uid": "RFID-003",
+                "estado": "activa",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("uid", response.data)
+
+
+class VinculoViviendaApiTests(AuthenticatedAPITestCase):
+    list_url = "/api/vinculos-vivienda/"
+
+    def setUp(self):
+        super().setUp()
+        self.persona = Persona.objects.create(nombre="Ana", apellido="Pérez")
+        self.terreno = Terreno.objects.create(
+            nombre="Terreno Norte",
+            administrador=self.persona,
+        )
+        self.vivienda = Vivienda.objects.create(
+            terreno=self.terreno,
+            identificador="Casa 1",
+            tipo="Casa",
+        )
+
+    def create_vinculo(self):
+        return self.client.post(
+            self.list_url,
+            {
+                "persona": self.persona.pk,
+                "vivienda": self.vivienda.pk,
+                "rol": "arrendatario",
+            },
+            format="json",
+        )
+
+    def test_create_list_and_retrieve_vinculo(self):
+        create_response = self.create_vinculo()
+
+        self.assertEqual(create_response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(
+            create_response.data["id"],
+            f"{self.persona.pk}-{self.vivienda.pk}",
+        )
+        self.assertEqual(create_response.data["rol"], "arrendatario")
+
+        list_response = self.client.get(self.list_url)
+        self.assertEqual(list_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_response.data), 1)
+
+        detail_url = f"{self.list_url}{create_response.data['id']}/"
+        detail_response = self.client.get(detail_url)
+        self.assertEqual(detail_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(detail_response.data["persona"], self.persona.pk)
+        self.assertEqual(detail_response.data["vivienda"], self.vivienda.pk)
+
+    def test_update_and_delete_vinculo(self):
+        create_response = self.create_vinculo()
+        detail_url = f"{self.list_url}{create_response.data['id']}/"
+
+        update_response = self.client.patch(
+            detail_url,
+            {"rol": "propietario"},
+            format="json",
+        )
+        self.assertEqual(update_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(update_response.data["rol"], "propietario")
+
+        delete_response = self.client.delete(detail_url)
+        self.assertEqual(delete_response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(
+            self.client.get(detail_url).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+    def test_composite_identity_cannot_be_changed_during_update(self):
+        create_response = self.create_vinculo()
+        another_persona = Persona.objects.create(
+            nombre="Luis",
+            apellido="Gómez",
+        )
+        detail_url = f"{self.list_url}{create_response.data['id']}/"
+
+        response = self.client.patch(
+            detail_url,
+            {"persona": another_persona.pk},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("persona", response.data)
+
+    def test_duplicate_association_and_invalid_role_are_rejected(self):
+        self.create_vinculo()
+        another_vivienda = Vivienda.objects.create(
+            terreno=self.terreno,
+            identificador="Casa 2",
+            tipo="Casa",
+        )
+
+        duplicate_response = self.create_vinculo()
+        invalid_role_response = self.client.post(
+            self.list_url,
+            {
+                "persona": self.persona.pk,
+                "vivienda": another_vivienda.pk,
+                "rol": "invitado",
+            },
+            format="json",
+        )
+
+        self.assertEqual(duplicate_response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(invalid_role_response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class PermisoPuntoApiTests(AuthenticatedAPITestCase):
+    list_url = "/api/permisos-punto/"
+
+    def setUp(self):
+        super().setUp()
+        self.administrador = Persona.objects.create(
+            nombre="Ana",
+            apellido="Pérez",
+        )
+        self.trabajador = Persona.objects.create(
+            nombre="Luis",
+            apellido="Gómez",
+        )
+        self.terreno = Terreno.objects.create(
+            nombre="Terreno Norte",
+            administrador=self.administrador,
+        )
+        self.otro_terreno = Terreno.objects.create(
+            nombre="Terreno Sur",
+            administrador=self.administrador,
+        )
+        self.punto_acceso = PuntoAcceso.objects.create(
+            terreno=self.terreno,
+            nombre="Entrada",
+            tipo="Peatonal",
+            uso="Principal",
+        )
+        self.otro_punto_acceso = PuntoAcceso.objects.create(
+            terreno=self.terreno,
+            nombre="Estacionamiento",
+            tipo="Vehicular",
+            uso="Privado",
+        )
+        self.punto_otro_terreno = PuntoAcceso.objects.create(
+            terreno=self.otro_terreno,
+            nombre="Entrada Sur",
+            tipo="Peatonal",
+            uso="Principal",
+        )
+        self.vinculo_laboral = VinculoLaboral.objects.create(
+            persona=self.trabajador,
+            terreno=self.terreno,
+            funcion="Conserje",
+        )
+        self.vinculo_inactivo = VinculoLaboral.objects.create(
+            persona=self.trabajador,
+            terreno=self.terreno,
+            funcion="Ex conserje",
+            activo=False,
+        )
+
+    def create_permiso(self):
+        return self.client.post(
+            self.list_url,
+            {
+                "vinculo_laboral": self.vinculo_laboral.pk,
+                "punto_acceso": self.punto_acceso.pk,
+            },
+            format="json",
+        )
+
+    def test_create_list_and_retrieve_permiso(self):
+        create_response = self.create_permiso()
+
+        self.assertEqual(create_response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(
+            create_response.data["id"],
+            f"{self.vinculo_laboral.pk}-{self.punto_acceso.pk}",
+        )
+
+        list_response = self.client.get(self.list_url)
+        self.assertEqual(list_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_response.data), 1)
+
+        detail_url = f"{self.list_url}{create_response.data['id']}/"
+        detail_response = self.client.get(detail_url)
+        self.assertEqual(detail_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            detail_response.data["vinculo_laboral"],
+            self.vinculo_laboral.pk,
+        )
+        self.assertEqual(detail_response.data["punto_acceso"], self.punto_acceso.pk)
+
+    def test_update_replaces_composite_association_and_delete_removes_it(self):
+        create_response = self.create_permiso()
+        old_detail_url = f"{self.list_url}{create_response.data['id']}/"
+
+        update_response = self.client.patch(
+            old_detail_url,
+            {"punto_acceso": self.otro_punto_acceso.pk},
+            format="json",
+        )
+
+        self.assertEqual(update_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            update_response.data["id"],
+            f"{self.vinculo_laboral.pk}-{self.otro_punto_acceso.pk}",
+        )
+        self.assertFalse(
+            PermisoPunto.objects.filter(
+                vinculo_laboral=self.vinculo_laboral,
+                punto_acceso=self.punto_acceso,
+            ).exists()
+        )
+
+        new_detail_url = f"{self.list_url}{update_response.data['id']}/"
+        delete_response = self.client.delete(new_detail_url)
+        self.assertEqual(delete_response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(
+            self.client.get(new_detail_url).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+    def test_inactive_vinculo_and_different_terreno_are_rejected(self):
+        inactive_response = self.client.post(
+            self.list_url,
+            {
+                "vinculo_laboral": self.vinculo_inactivo.pk,
+                "punto_acceso": self.punto_acceso.pk,
+            },
+            format="json",
+        )
+        different_terreno_response = self.client.post(
+            self.list_url,
+            {
+                "vinculo_laboral": self.vinculo_laboral.pk,
+                "punto_acceso": self.punto_otro_terreno.pk,
+            },
+            format="json",
+        )
+
+        self.assertEqual(inactive_response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("vinculo_laboral", inactive_response.data)
+        self.assertEqual(
+            different_terreno_response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertIn("punto_acceso", different_terreno_response.data)
+
+    def test_duplicate_permission_is_rejected(self):
+        self.create_permiso()
+
+        response = self.create_permiso()
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("non_field_errors", response.data)
+
+
+class VisitaApiTests(AuthenticatedAPITestCase):
+    list_url = "/api/visitas/"
+
+    def setUp(self):
+        super().setUp()
+        self.visitante = Persona.objects.create(
+            nombre="Sofía",
+            apellido="Díaz",
+        )
+        self.administrador = Persona.objects.create(
+            nombre="Ana",
+            apellido="Pérez",
+        )
+        self.terreno = Terreno.objects.create(
+            nombre="Terreno Norte",
+            administrador=self.administrador,
+        )
+        self.vivienda = Vivienda.objects.create(
+            terreno=self.terreno,
+            identificador="Casa 1",
+            tipo="Casa",
+        )
+        account = get_user_model().objects.create_user(username="registrador")
+        self.registrador = Usuario.objects.create(
+            cuenta=account,
+            persona=self.administrador,
+        )
+
+    def create_visita(self):
+        return self.client.post(
+            self.list_url,
+            {
+                "visitante": self.visitante.pk,
+                "vivienda_destino": self.vivienda.pk,
+                "registrada_por": self.registrador.pk,
+                "fecha_hora_registro": "2026-12-01T10:00:00Z",
+                "fecha_hora_salida": None,
+            },
+            format="json",
+        )
+
+    def test_create_list_and_retrieve_visita(self):
+        create_response = self.create_visita()
+
+        self.assertEqual(create_response.status_code, status.HTTP_201_CREATED)
+        visita_id = create_response.data["id"]
+        self.assertEqual(create_response.data["visitante"], self.visitante.pk)
+        self.assertEqual(
+            create_response.data["vivienda_destino"],
+            self.vivienda.pk,
+        )
+        self.assertIsNone(create_response.data["fecha_hora_salida"])
+
+        list_response = self.client.get(self.list_url)
+        self.assertEqual(list_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_response.data), 1)
+
+        detail_response = self.client.get(f"{self.list_url}{visita_id}/")
+        self.assertEqual(detail_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            detail_response.data["registrada_por"],
+            self.registrador.pk,
+        )
+
+    def test_update_and_delete_visita(self):
+        create_response = self.create_visita()
+        detail_url = f"{self.list_url}{create_response.data['id']}/"
+
+        update_response = self.client.patch(
+            detail_url,
+            {"fecha_hora_salida": "2026-12-01T12:00:00Z"},
+            format="json",
+        )
+        self.assertEqual(update_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            update_response.data["fecha_hora_salida"],
+            "2026-12-01T12:00:00Z",
+        )
+
+        delete_response = self.client.delete(detail_url)
+        self.assertEqual(delete_response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(
+            self.client.get(detail_url).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+
+class RegistroAccesoApiTests(AuthenticatedAPITestCase):
+    list_url = "/api/registros-acceso/"
+
+    def setUp(self):
+        super().setUp()
+        self.visitante = Persona.objects.create(
+            nombre="Sofía",
+            apellido="Díaz",
+        )
+        self.administrador = Persona.objects.create(
+            nombre="Ana",
+            apellido="Pérez",
+        )
+        self.terreno = Terreno.objects.create(
+            nombre="Terreno Norte",
+            administrador=self.administrador,
+        )
+        self.vivienda = Vivienda.objects.create(
+            terreno=self.terreno,
+            identificador="Casa 1",
+            tipo="Casa",
+        )
+        self.punto_acceso = PuntoAcceso.objects.create(
+            terreno=self.terreno,
+            vivienda=self.vivienda,
+            nombre="Entrada",
+            tipo="Peatonal",
+            uso="Principal",
+        )
+        self.device_key = "reader-test-secret"
+        self.device = DispositivoAcceso.objects.create(
+            punto_acceso=self.punto_acceso,
+            nombre="Lector principal",
+            clave_hash=make_password(self.device_key),
+        )
+        self.credencial = CredencialRFID.objects.create(
+            titular=self.visitante,
+            uid="RFID-VISITANTE",
+            estado="activa",
+        )
+        self.usuario = Usuario.objects.create(
+            cuenta=self.auth_user,
+            persona=self.administrador,
+        )
+        self.visita = Visita.objects.create(
+            visitante=self.visitante,
+            vivienda_destino=self.vivienda,
+            registrada_por=self.usuario,
+            fecha_hora_registro=timezone.now(),
+        )
+
+    def request_access(self, uid=None):
+        return self.client.post(
+            "/api/solicitudes-acceso/",
+            {
+                "punto_acceso": self.punto_acceso.pk,
+                "canal": "rfid",
+                "uid_recibido": uid or self.credencial.uid,
+                "dispositivo": self.device.pk,
+            },
+            format="json",
+            HTTP_X_DEVICE_KEY=self.device_key,
+        )
+
+    def test_create_list_and_retrieve_registro_acceso(self):
+        create_response = self.request_access()
+
+        self.assertEqual(create_response.status_code, status.HTTP_201_CREATED)
+        registro_id = create_response.data["id"]
+        self.assertEqual(create_response.data["resultado"], "permitido")
+        self.assertEqual(create_response.data["credencial"], self.credencial.pk)
+        self.assertEqual(create_response.data["dispositivo"], self.device.pk)
+        self.assertEqual(create_response.data["visita"], self.visita.pk)
+
+        list_response = self.client.get(self.list_url)
+        self.assertEqual(list_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_response.data), 1)
+
+        detail_response = self.client.get(f"{self.list_url}{registro_id}/")
+        self.assertEqual(detail_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(detail_response.data["punto_acceso"], self.punto_acceso.pk)
+        self.assertEqual(detail_response.data["dispositivo"], self.device.pk)
+        self.assertEqual(detail_response.data["autorizado_por"], self.usuario.pk)
+
+    def test_access_history_is_read_only_through_the_api(self):
+        record = self.request_access()
+        detail_url = f"{self.list_url}{record.data['id']}/"
+
+        update_response = self.client.patch(
+            detail_url,
+            {"resultado": "denegado", "motivo_denegacion": "Cambio"},
+            format="json",
+        )
+        self.assertEqual(update_response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        delete_response = self.client.delete(detail_url)
+        self.assertEqual(delete_response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(RegistroAcceso.objects.count(), 1)
+        device_delete = self.client.delete(
+            f"/api/dispositivos-acceso/{self.device.pk}/"
+        )
+        self.assertEqual(device_delete.status_code, status.HTTP_409_CONFLICT)
+
+    def test_records_cannot_be_forged_through_the_history_endpoint(self):
+        response = self.client.post(
+            self.list_url,
+            {
+                "punto_acceso": self.punto_acceso.pk,
+                "fecha_hora": "2026-12-01T10:00:00Z",
+                "canal": "rfid",
+                "resultado": "permitido",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(RegistroAcceso.objects.count(), 0)
+
+
+class DispositivoAccesoApiTests(AuthenticatedAPITestCase):
+    def setUp(self):
+        super().setUp()
+        persona = Persona.objects.create(nombre="Ana", apellido="Pérez")
+        terreno = Terreno.objects.create(nombre="Norte", administrador=persona)
+        self.point = PuntoAcceso.objects.create(
+            terreno=terreno,
+            nombre="Entrada",
+            tipo="Peatonal",
+            uso="Principal",
+        )
+        self.other_point = PuntoAcceso.objects.create(
+            terreno=terreno,
+            nombre="Entrada secundaria",
+            tipo="Peatonal",
+            uso="Secundario",
+        )
+
+    def test_device_key_is_generated_once_hashed_and_rotatable(self):
+        response = self.client.post(
+            "/api/dispositivos-acceso/",
+            {
+                "punto_acceso": self.point.pk,
+                "nombre": "Lector entrada",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        original_key = response.data["clave"]
+        device = DispositivoAcceso.objects.get(pk=response.data["id"])
+        self.assertNotEqual(device.clave_hash, original_key)
+        self.assertTrue(check_password(original_key, device.clave_hash))
+
+        detail = self.client.get(f"/api/dispositivos-acceso/{device.pk}/")
+        self.assertEqual(detail.status_code, status.HTTP_200_OK)
+        self.assertNotIn("clave", detail.data)
+        self.assertNotIn("clave_hash", detail.data)
+
+        rotated = self.client.post(
+            f"/api/dispositivos-acceso/{device.pk}/rotar-clave/",
+        )
+        self.assertEqual(rotated.status_code, status.HTTP_200_OK)
+        self.assertNotEqual(rotated.data["clave"], original_key)
+        device.refresh_from_db()
+        self.assertFalse(check_password(original_key, device.clave_hash))
+        self.assertTrue(check_password(rotated.data["clave"], device.clave_hash))
+
+        moved = self.client.patch(
+            f"/api/dispositivos-acceso/{device.pk}/",
+            {"punto_acceso": self.other_point.pk},
+            format="json",
+        )
+        self.assertEqual(moved.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class SolicitudAccesoApiTests(AuthenticatedAPITestCase):
+    list_url = "/api/solicitudes-acceso/"
+
+    def setUp(self):
+        super().setUp()
+        self.persona = Persona.objects.create(nombre="Eva", apellido="Rojas")
+        self.terreno = Terreno.objects.create(
+            nombre="Conjunto Central",
+            administrador=self.persona,
+        )
+        self.otra_terreno = Terreno.objects.create(
+            nombre="Conjunto Sur",
+            administrador=self.persona,
+        )
+        self.vivienda = Vivienda.objects.create(
+            terreno=self.terreno,
+            identificador="Casa 1",
+            tipo="Casa",
+        )
+        self.otra_vivienda = Vivienda.objects.create(
+            terreno=self.terreno,
+            identificador="Casa 2",
+            tipo="Casa",
+        )
+        self.vivienda_sur = Vivienda.objects.create(
+            terreno=self.otra_terreno,
+            identificador="Casa 3",
+            tipo="Casa",
+        )
+        self.punto_vivienda = PuntoAcceso.objects.create(
+            terreno=self.terreno,
+            vivienda=self.vivienda,
+            nombre="Puerta Casa 1",
+            tipo="Peatonal",
+            uso="Privado",
+        )
+        self.punto_otra_vivienda = PuntoAcceso.objects.create(
+            terreno=self.terreno,
+            vivienda=self.otra_vivienda,
+            nombre="Puerta Casa 2",
+            tipo="Peatonal",
+            uso="Privado",
+        )
+        self.punto_comun = PuntoAcceso.objects.create(
+            terreno=self.terreno,
+            nombre="Portón común",
+            tipo="Vehicular",
+            uso="Común",
+        )
+        self.punto_sur = PuntoAcceso.objects.create(
+            terreno=self.otra_terreno,
+            vivienda=self.vivienda_sur,
+            nombre="Portón Sur",
+            tipo="Vehicular",
+            uso="Privado",
+        )
+        VinculoVivienda.objects.create(
+            persona=self.persona,
+            vivienda=self.vivienda,
+            rol="conviviente",
+        )
+        self.profile = Usuario.objects.create(
+            cuenta=self.auth_user,
+            persona=self.persona,
+        )
+        self.credencial = CredencialRFID.objects.create(
+            titular=self.persona,
+            uid="TAG-EVA",
+            estado="activa",
+        )
+        self.readers = {}
+        for point in (
+            self.punto_vivienda,
+            self.punto_otra_vivienda,
+            self.punto_comun,
+            self.punto_sur,
+        ):
+            key = f"reader-secret-{point.pk}"
+            reader = DispositivoAcceso.objects.create(
+                punto_acceso=point,
+                nombre=f"Lector {point.pk}",
+                clave_hash=make_password(key),
+            )
+            self.readers[point.pk] = (reader, key)
+
+    def request_rfid(self, point, uid):
+        reader, key = self.readers[point.pk]
+        return self.client.post(
+            self.list_url,
+            {
+                "punto_acceso": point.pk,
+                "canal": "rfid",
+                "uid_recibido": uid,
+                "dispositivo": reader.pk,
+            },
+            format="json",
+            HTTP_X_DEVICE_KEY=key,
+        )
+
+    def test_rfid_grants_home_and_common_access_but_denies_other_points(self):
+        for point, expected_result in (
+            (self.punto_vivienda, "permitido"),
+            (self.punto_comun, "permitido"),
+            (self.punto_otra_vivienda, "denegado"),
+            (self.punto_sur, "denegado"),
+        ):
+            with self.subTest(point=point.nombre):
+                response = self.request_rfid(point, self.credencial.uid)
+
+                self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+                self.assertEqual(response.data["resultado"], expected_result)
+                self.assertEqual(response.data["persona"], self.persona.pk)
+                self.assertEqual(response.data["credencial"], self.credencial.pk)
+                if expected_result == "denegado":
+                    self.assertTrue(response.data["motivo_denegacion"])
+
+    def test_unknown_and_inactive_rfid_attempts_are_logged_as_denied(self):
+        for uid, expected_person in (
+            ("TAG-DESCONOCIDO", None),
+            (self.credencial.uid, self.persona.pk),
+        ):
+            if expected_person is not None:
+                self.credencial.estado = "bloqueada"
+                self.credencial.save(update_fields=("estado",))
+            response = self.request_rfid(self.punto_vivienda, uid)
+
+            self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+            self.assertEqual(response.data["resultado"], "denegado")
+            self.assertEqual(response.data["uid_recibido"], uid)
+            self.assertEqual(response.data["persona"], expected_person)
+            self.assertTrue(response.data["motivo_denegacion"])
+        self.assertEqual(RegistroAcceso.objects.count(), 2)
+
+    def test_rfid_requires_valid_device_key_and_matching_point(self):
+        reader, _ = self.readers[self.punto_vivienda.pk]
+        payload = {
+            "punto_acceso": self.punto_vivienda.pk,
+            "canal": "rfid",
+            "uid_recibido": self.credencial.uid,
+            "dispositivo": reader.pk,
+        }
+
+        missing_key = self.client.post(
+            self.list_url,
+            payload,
+            format="json",
+        )
+        wrong_key = self.client.post(
+            self.list_url,
+            payload,
+            format="json",
+            HTTP_X_DEVICE_KEY="incorrect",
+        )
+        wrong_point = self.client.post(
+            self.list_url,
+            {
+                **payload,
+                "punto_acceso": self.punto_comun.pk,
+            },
+            format="json",
+            HTTP_X_DEVICE_KEY=self.readers[self.punto_vivienda.pk][1],
+        )
+        reader.activo = False
+        reader.save(update_fields=("activo",))
+        inactive_reader = self.client.post(
+            self.list_url,
+            payload,
+            format="json",
+            HTTP_X_DEVICE_KEY=self.readers[self.punto_vivienda.pk][1],
+        )
+
+        self.assertEqual(missing_key.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(wrong_key.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(wrong_point.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(inactive_reader.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(RegistroAcceso.objects.count(), 0)
+
+    def test_app_uses_jwt_person_and_requires_simulated_proximity(self):
+        anonymous_app_request = APIClient().post(
+            self.list_url,
+            {
+                "punto_acceso": self.punto_vivienda.pk,
+                "canal": "app",
+                "proximidad_confirmada": True,
+            },
+            format="json",
+        )
+        self.assertEqual(
+            anonymous_app_request.status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+        allowed = self.client.post(
+            self.list_url,
+            {
+                "punto_acceso": self.punto_comun.pk,
+                "canal": "app",
+                "proximidad_confirmada": True,
+            },
+            format="json",
+        )
+        denied = self.client.post(
+            self.list_url,
+            {
+                "punto_acceso": self.punto_vivienda.pk,
+                "canal": "app",
+                "proximidad_confirmada": False,
+            },
+            format="json",
+        )
+
+        self.assertEqual(allowed.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(allowed.data["persona"], self.persona.pk)
+        self.assertEqual(allowed.data["resultado"], "permitido")
+        self.assertEqual(denied.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(denied.data["resultado"], "denegado")
+        self.assertIn("rango", denied.data["motivo_denegacion"])
+
+        missing_proximity = self.client.post(
+            self.list_url,
+            {
+                "punto_acceso": self.punto_vivienda.pk,
+                "canal": "app",
+            },
+            format="json",
+        )
+        self.assertEqual(
+            missing_proximity.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        self.profile.delete()
+        unlinked_account = self.client.post(
+            self.list_url,
+            {
+                "punto_acceso": self.punto_vivienda.pk,
+                "canal": "app",
+                "proximidad_confirmada": True,
+            },
+            format="json",
+        )
+        self.assertEqual(unlinked_account.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(unlinked_account.data["resultado"], "denegado")
+        self.assertIsNone(unlinked_account.data["persona"])
+        self.assertTrue(unlinked_account.data["motivo_denegacion"])
+
+    def test_active_employment_permission_and_open_visit_grant_access(self):
+        worker = Persona.objects.create(nombre="Luis", apellido="Mora")
+        employment = VinculoLaboral.objects.create(
+            persona=worker,
+            terreno=self.terreno,
+            funcion="Conserje",
+        )
+        PermisoPunto.objects.create(
+            vinculo_laboral=employment,
+            punto_acceso=self.punto_otra_vivienda,
+        )
+        credential = CredencialRFID.objects.create(
+            titular=worker,
+            uid="TAG-TRABAJADOR",
+            estado="activa",
+        )
+        worker_response = self.request_rfid(
+            self.punto_otra_vivienda,
+            credential.uid,
+        )
+        employment.activo = False
+        employment.save(update_fields=("activo",))
+        inactive_response = self.request_rfid(
+            self.punto_otra_vivienda,
+            credential.uid,
+        )
+
+        self.assertEqual(worker_response.data["resultado"], "permitido")
+        self.assertEqual(inactive_response.data["resultado"], "denegado")
+
+        visitor = Persona.objects.create(nombre="Marta", apellido="Lagos")
+        visit_credential = CredencialRFID.objects.create(
+            titular=visitor,
+            uid="TAG-VISITA",
+            estado="activa",
+        )
+        visit = Visita.objects.create(
+            visitante=visitor,
+            vivienda_destino=self.vivienda,
+            registrada_por=self.profile,
+            fecha_hora_registro=timezone.now(),
+        )
+        visit_response = self.request_rfid(
+            self.punto_vivienda,
+            visit_credential.uid,
+        )
+        self.assertEqual(visit_response.data["resultado"], "permitido")
+        self.assertEqual(visit_response.data["visita"], visit.pk)
+        self.assertEqual(visit_response.data["autorizado_por"], self.profile.pk)
+
+    def test_access_history_can_be_filtered_by_person_terrain_point_and_time(self):
+        response = self.request_rfid(self.punto_vivienda, self.credencial.uid)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        filtered = self.client.get(
+            "/api/registros-acceso/",
+            {
+                "persona": self.persona.pk,
+                "terreno": self.terreno.pk,
+                "punto_acceso": self.punto_vivienda.pk,
+                "desde": "2020-01-01T00:00:00Z",
+                "hasta": "2030-01-01T00:00:00Z",
+            },
+        )
+        self.assertEqual(filtered.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(filtered.data), 1)
+
+        invalid_date = self.client.get(
+            "/api/registros-acceso/",
+            {"desde": "no-es-una-fecha"},
+        )
+        self.assertEqual(invalid_date.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ScopedRolePermissionApiTests(APITestCase):
+    def setUp(self):
+        manager_person = Persona.objects.create(
+            nombre="Admin",
+            apellido="Terreno",
+        )
+        self.manager_account = get_user_model().objects.create_user(
+            username="terrain-manager",
+            password="test-password",
+        )
+        self.manager_profile = Usuario.objects.create(
+            cuenta=self.manager_account,
+            persona=manager_person,
+        )
+        self.terrain = Terreno.objects.create(
+            nombre="Terreno Administrado",
+            administrador=manager_person,
+        )
+
+        owner_person = Persona.objects.create(nombre="Dueña", apellido="Casa")
+        self.owner_account = get_user_model().objects.create_user(
+            username="home-owner",
+            password="test-password",
+        )
+        self.owner_profile = Usuario.objects.create(
+            cuenta=self.owner_account,
+            persona=owner_person,
+        )
+        self.home = Vivienda.objects.create(
+            terreno=self.terrain,
+            identificador="Casa A",
+            tipo="Casa",
+        )
+        VinculoVivienda.objects.create(
+            persona=owner_person,
+            vivienda=self.home,
+            rol="propietario_administrador",
+        )
+
+        resident_person = Persona.objects.create(
+            nombre="Residente",
+            apellido="Casa",
+        )
+        self.resident_account = get_user_model().objects.create_user(
+            username="home-resident",
+            password="test-password",
+        )
+        self.resident_profile = Usuario.objects.create(
+            cuenta=self.resident_account,
+            persona=resident_person,
+        )
+        VinculoVivienda.objects.create(
+            persona=resident_person,
+            vivienda=self.home,
+            rol="conviviente",
+        )
+
+        self.other_admin = Persona.objects.create(
+            nombre="Admin",
+            apellido="Otro terreno",
+        )
+        self.other_terrain = Terreno.objects.create(
+            nombre="Otro Terreno",
+            administrador=self.other_admin,
+        )
+        self.other_home = Vivienda.objects.create(
+            terreno=self.other_terrain,
+            identificador="Casa B",
+            tipo="Casa",
+        )
+        self.target_person = Persona.objects.create(
+            nombre="Invitado",
+            apellido="Casa",
+        )
+
+    def test_terrain_manager_is_scoped_to_their_terrain(self):
+        self.client.force_authenticate(self.manager_account)
+
+        homes = self.client.get("/api/viviendas/")
+        self.assertEqual(homes.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            {home["id"] for home in homes.data},
+            {self.home.pk},
+        )
+
+        own_point = self.client.post(
+            "/api/puntos-acceso/",
+            {
+                "terreno": self.terrain.pk,
+                "nombre": "Entrada propia",
+                "tipo": "Peatonal",
+                "uso": "Principal",
+            },
+            format="json",
+        )
+        foreign_point = self.client.post(
+            "/api/puntos-acceso/",
+            {
+                "terreno": self.other_terrain.pk,
+                "nombre": "Entrada ajena",
+                "tipo": "Peatonal",
+                "uso": "Principal",
+            },
+            format="json",
+        )
+
+        self.assertEqual(own_point.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(foreign_point.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_home_administrator_can_manage_only_their_home_links_and_visits(self):
+        self.client.force_authenticate(self.owner_account)
+
+        link = self.client.post(
+            "/api/vinculos-vivienda/",
+            {
+                "persona": self.target_person.pk,
+                "vivienda": self.home.pk,
+                "rol": "conviviente",
+            },
+            format="json",
+        )
+        foreign_link = self.client.post(
+            "/api/vinculos-vivienda/",
+            {
+                "persona": self.target_person.pk,
+                "vivienda": self.other_home.pk,
+                "rol": "conviviente",
+            },
+            format="json",
+        )
+        visit = self.client.post(
+            "/api/visitas/",
+            {
+                "visitante": self.target_person.pk,
+                "vivienda_destino": self.home.pk,
+                "registrada_por": self.manager_profile.pk,
+                "fecha_hora_registro": "2026-12-01T10:00:00Z",
+            },
+            format="json",
+        )
+        foreign_visit = self.client.post(
+            "/api/visitas/",
+            {
+                "visitante": self.target_person.pk,
+                "vivienda_destino": self.other_home.pk,
+                "registrada_por": self.manager_profile.pk,
+                "fecha_hora_registro": "2026-12-01T10:00:00Z",
+            },
+            format="json",
+        )
+
+        self.assertEqual(link.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(foreign_link.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(visit.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(visit.data["registrada_por"], self.owner_profile.pk)
+        self.assertEqual(foreign_visit.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_resident_can_read_related_home_but_cannot_manage_its_links(self):
+        self.client.force_authenticate(self.resident_account)
+
+        homes = self.client.get("/api/viviendas/")
+        forbidden_link = self.client.post(
+            "/api/vinculos-vivienda/",
+            {
+                "persona": self.target_person.pk,
+                "vivienda": self.home.pk,
+                "rol": "conviviente",
+            },
+            format="json",
+        )
+
+        self.assertEqual(homes.status_code, status.HTTP_200_OK)
+        self.assertEqual([home["id"] for home in homes.data], [self.home.pk])
+        self.assertEqual(forbidden_link.status_code, status.HTTP_403_FORBIDDEN)
+
+
 class JwtAuthenticationApiTests(APITestCase):
     def setUp(self):
         self.auth_user = get_user_model().objects.create_user(
@@ -323,14 +1412,21 @@ class JwtAuthenticationApiTests(APITestCase):
         self.assertIn("access", token_response.data)
         self.assertIn("refresh", token_response.data)
 
+        list_response = self.client.get(
+            "/api/personas/",
+            HTTP_AUTHORIZATION=f"Bearer {token_response.data['access']}",
+        )
+        self.assertEqual(list_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(list_response.data, [])
+
         create_response = self.client.post(
             "/api/personas/",
             {"nombre": "Ana", "apellido": "Pérez"},
             format="json",
             HTTP_AUTHORIZATION=f"Bearer {token_response.data['access']}",
         )
-        self.assertEqual(create_response.status_code, status.HTTP_201_CREATED)
-        self.assertTrue(Persona.objects.filter(nombre="Ana", apellido="Pérez").exists())
+        self.assertEqual(create_response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(Persona.objects.filter(nombre="Ana", apellido="Pérez").exists())
 
         refresh_response = self.client.post(
             "/api/token/refresh/",
@@ -427,6 +1523,115 @@ class RegistroApiTests(APITestCase):
         self.assertIn("username", response.data)
         self.assertEqual(Persona.objects.count(), 0)
         self.assertEqual(Usuario.objects.count(), 0)
+
+
+class UsuarioApiTests(AuthenticatedAPITestCase):
+    list_url = "/api/usuarios/"
+    credentials = {
+        "username": "usuario-api",
+        "email": "usuario@example.com",
+        "password": "Strong-Password-839!",
+        "nombre": "María",
+        "apellido": "López",
+    }
+
+    def setUp(self):
+        super().setUp()
+        self.auth_user.is_staff = True
+        self.auth_user.save(update_fields=("is_staff",))
+
+    def create_usuario(self):
+        response = self.client.post(
+            self.list_url,
+            self.credentials,
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        return response
+
+    def test_usuario_crud_creates_linked_account_and_lists_and_retrieves_it(self):
+        create_response = self.create_usuario()
+
+        self.assertNotIn("password", create_response.data)
+        self.assertEqual(create_response.data["username"], self.credentials["username"])
+        self.assertEqual(create_response.data["persona"]["nombre"], "María")
+
+        account = get_user_model().objects.get(username=self.credentials["username"])
+        profile = Usuario.objects.get(cuenta=account)
+        self.assertTrue(account.check_password(self.credentials["password"]))
+        self.assertEqual(profile.persona.apellido, "López")
+
+        list_response = self.client.get(self.list_url)
+        self.assertEqual(list_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_response.data), 1)
+
+        detail_url = f"{self.list_url}{profile.pk}/"
+        detail_response = self.client.get(detail_url)
+        self.assertEqual(detail_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(detail_response.data["email"], self.credentials["email"])
+
+    def test_usuario_update_changes_account_persona_and_password(self):
+        create_response = self.create_usuario()
+        account = get_user_model().objects.get(username=self.credentials["username"])
+        detail_url = f"{self.list_url}{create_response.data['id']}/"
+
+        response = self.client.patch(
+            detail_url,
+            {
+                "username": "usuario-actualizado",
+                "email": "nuevo@example.com",
+                "nombre": "Mariana",
+                "apellido": "García",
+                "password": "Another-Strong-Password-294!",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertNotIn("password", response.data)
+        account.refresh_from_db()
+        self.assertEqual(account.username, "usuario-actualizado")
+        self.assertEqual(account.email, "nuevo@example.com")
+        self.assertTrue(account.check_password("Another-Strong-Password-294!"))
+        self.assertFalse(account.check_password(self.credentials["password"]))
+        self.assertEqual(response.data["persona"]["nombre"], "Mariana")
+        self.assertEqual(response.data["persona"]["apellido"], "García")
+
+    def test_usuario_delete_removes_account_and_persona(self):
+        create_response = self.create_usuario()
+        account = get_user_model().objects.get(username=self.credentials["username"])
+        persona_id = account.smartconnect_profile.persona_id
+
+        response = self.client.delete(
+            f"{self.list_url}{create_response.data['id']}/"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(get_user_model().objects.filter(pk=account.pk).exists())
+        self.assertFalse(Persona.objects.filter(pk=persona_id).exists())
+        self.assertFalse(Usuario.objects.filter(pk=create_response.data["id"]).exists())
+
+    def test_usuario_delete_with_related_persona_returns_conflict_without_deleting(self):
+        create_response = self.create_usuario()
+        account = get_user_model().objects.get(username=self.credentials["username"])
+        persona = account.smartconnect_profile.persona
+        Terreno.objects.create(nombre="Terreno de usuario", administrador=persona)
+
+        response = self.client.delete(
+            f"{self.list_url}{create_response.data['id']}/"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertTrue(get_user_model().objects.filter(pk=account.pk).exists())
+        self.assertTrue(Usuario.objects.filter(pk=create_response.data["id"]).exists())
+
+    def test_usuario_crud_requires_staff_account(self):
+        self.auth_user.is_staff = False
+        self.auth_user.save(update_fields=("is_staff",))
+
+        response = self.client.get(self.list_url)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
 
 class TerrenoViviendaPuntoAccesoModelTests(TestCase):
