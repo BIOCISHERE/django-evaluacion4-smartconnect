@@ -14,7 +14,8 @@ from rest_framework.exceptions import (
     PermissionDenied,
 )
 from rest_framework.generics import CreateAPIView
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import serializers, status
 from rest_framework.request import Request
@@ -27,6 +28,7 @@ from .models import (
     Persona,
     PermisoPunto,
     PuntoAcceso,
+    RegistroAccesoCanal,
     RegistroAccesoResultado,
     RegistroAcceso,
     Terreno,
@@ -40,6 +42,7 @@ from .permissions import ScopedResourcePermission, can_manage_resource, scoped_q
 from .serializers import (
     CredencialRFIDSerializer,
     DispositivoAccesoSerializer,
+    IntentoAccesoSerializer,
     PersonaSerializer,
     PermisoPuntoSerializer,
     PuntoAccesoSerializer,
@@ -140,6 +143,8 @@ class SolicitudAccesoView(APIView):
             request_serializer.validated_data,
         )
         point = data["punto_acceso"]
+        if not point.activo:
+            raise PermissionDenied("El punto de acceso está deshabilitado.")
         channel = data["canal"]
         now = timezone.now()
         credential = None
@@ -259,6 +264,111 @@ class SolicitudAccesoView(APIView):
         return False, None
 
 
+class AccessHistoryPagination(PageNumberPagination):
+    page_size = 10
+
+
+def _access_history_queryset(user, query_params):
+    queryset = RegistroAcceso.objects.select_related(
+        "punto_acceso",
+        "persona",
+        "credencial",
+        "dispositivo",
+        "visita",
+        "autorizado_por",
+    )
+    queryset = scoped_queryset(queryset, user)
+    id_filters = {
+        "persona": "persona_id",
+        "terreno": "punto_acceso__terreno_id",
+        "punto_acceso": "punto_acceso_id",
+        "acceso": "punto_acceso_id",
+    }
+    for parameter, field in id_filters.items():
+        value = query_params.get(parameter)
+        if value is not None:
+            parsed_value = serializers.IntegerField(min_value=1).run_validation(
+                value
+            )
+            queryset = queryset.filter(**{field: parsed_value})
+
+    result = query_params.get("resultado")
+    if result is not None:
+        result = serializers.ChoiceField(
+            choices=RegistroAccesoResultado.choices
+        ).run_validation(result)
+        queryset = queryset.filter(resultado=result)
+
+    date_filters = {
+        "desde": "fecha_hora__gte",
+        "hasta": "fecha_hora__lte",
+    }
+    for parameter, field in date_filters.items():
+        value = query_params.get(parameter)
+        if value is not None:
+            parsed_value = serializers.DateTimeField().run_validation(value)
+            queryset = queryset.filter(**{field: parsed_value})
+
+    return queryset.order_by("-fecha_hora", "-id")
+
+
+class IntentoAccesoView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        queryset = _access_history_queryset(request.user, request.query_params)
+        paginator = AccessHistoryPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        data = RegistroAccesoSerializer(page, many=True).data
+        return paginator.get_paginated_response(data)
+
+    def post(self, request: Request) -> Response:
+        request_serializer = IntentoAccesoSerializer(data=request.data)
+        request_serializer.is_valid(raise_exception=True)
+        profile = Usuario.objects.select_related("persona").filter(
+            cuenta=request.user
+        ).first()
+        if profile is None:
+            raise PermissionDenied("La cuenta no está vinculada a una persona.")
+
+        point = get_object_or_404(
+            PuntoAcceso.objects.select_related("terreno", "vivienda"),
+            pk=request_serializer.validated_data["acceso"],
+        )
+        if not point.activo:
+            raise PermissionDenied("El punto de acceso está deshabilitado.")
+
+        now = timezone.now()
+        allowed, visit = SolicitudAccesoView._is_authorized(
+            profile.persona,
+            point,
+            now,
+        )
+        reason = (
+            None
+            if allowed
+            else "La persona no tiene autorización para este punto."
+        )
+        record = RegistroAcceso.objects.create(
+            punto_acceso=point,
+            fecha_hora=now,
+            canal=RegistroAccesoCanal.APP,
+            resultado=(
+                RegistroAccesoResultado.PERMITIDO
+                if allowed
+                else RegistroAccesoResultado.DENEGADO
+            ),
+            persona=profile.persona,
+            visita=visit,
+            autorizado_por=visit.registrada_por if visit else None,
+            motivo_denegacion=reason,
+        )
+        return Response(
+            RegistroAccesoSerializer(record).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
 class PersonaViewSet(ScopedModelViewSet):
     queryset = Persona.objects.order_by("id")
     serializer_class = PersonaSerializer
@@ -346,28 +456,7 @@ class RegistroAccesoViewSet(ReadOnlyModelViewSet):
     permission_classes = [ScopedResourcePermission]
 
     def get_queryset(self):
-        queryset = scoped_queryset(super().get_queryset(), self.request.user)
-        request = cast(Request, self.request)
-        id_filters = {
-            "persona": "persona_id",
-            "terreno": "punto_acceso__terreno_id",
-            "punto_acceso": "punto_acceso_id",
-        }
-        for parameter, field in id_filters.items():
-            value = request.query_params.get(parameter)
-            if value is not None:
-                queryset = queryset.filter(**{field: value})
-
-        date_filters = {
-            "desde": "fecha_hora__gte",
-            "hasta": "fecha_hora__lte",
-        }
-        for parameter, field in date_filters.items():
-            value = request.query_params.get(parameter)
-            if value is not None:
-                parsed_value = serializers.DateTimeField().run_validation(value)
-                queryset = queryset.filter(**{field: parsed_value})
-        return queryset
+        return _access_history_queryset(self.request.user, self.request.query_params)
 
 
 class PermisoPuntoViewSet(CompositeKeyModelViewSet):

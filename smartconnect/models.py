@@ -173,6 +173,7 @@ class PuntoAcceso(DomainValidatedModel):
     nombre = models.CharField(max_length=100)
     tipo = models.CharField(max_length=100)
     uso = models.CharField(max_length=100)
+    activo = models.BooleanField(default=True)
 
     def clean(self):
         super().clean()

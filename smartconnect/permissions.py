@@ -134,8 +134,6 @@ def scoped_queryset(queryset, user):
         return queryset.filter(
             Q(persona_id=person.pk)
             | Q(punto_acceso__terreno_id__in=managed_terrains)
-            | Q(punto_acceso__vivienda_id__in=managed_homes)
-            | Q(punto_acceso__vivienda_id__in=own_homes)
         ).distinct()
     if model in (Usuario, DispositivoAcceso):
         return queryset.none()

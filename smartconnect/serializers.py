@@ -203,7 +203,7 @@ class ViviendaSerializer(serializers.ModelSerializer):
 class PuntoAccesoSerializer(serializers.ModelSerializer):
     class Meta:
         model = PuntoAcceso
-        fields = ("id", "terreno", "vivienda", "nombre", "tipo", "uso")
+        fields = ("id", "terreno", "vivienda", "nombre", "tipo", "uso", "activo")
 
     def validate(self, attrs):
         _validate_model(PuntoAcceso, self.instance, attrs)
@@ -398,3 +398,19 @@ class SolicitudAccesoSerializer(serializers.Serializer):
                     {"dispositivo": "La aplicación no utiliza un lector RFID."}
                 )
         return attrs
+
+
+class IntentoAccesoSerializer(serializers.Serializer):
+    acceso = serializers.IntegerField(min_value=1)
+
+    def to_internal_value(self, data):
+        if hasattr(data, "keys"):
+            unexpected = set(data.keys()) - set(self.fields)
+            if unexpected:
+                raise serializers.ValidationError(
+                    {
+                        field: "Este campo no está permitido."
+                        for field in sorted(unexpected)
+                    }
+                )
+        return super().to_internal_value(data)

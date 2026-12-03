@@ -58,12 +58,39 @@ administrador autenticado queda registrado automáticamente como responsable;
 el cliente no puede suplantarlo.
 
 `/api/registros-acceso/` es de solo lectura para preservar el historial. Los
-intentos RFID guardan también el dispositivo lector que los reportó. Se
-consulta con los filtros opcionales `persona`, `terreno`, `punto_acceso`,
-`desde` y `hasta`; las fechas deben enviarse en formato ISO 8601. Los registros
-se generan mediante `/api/solicitudes-acceso/`, no con POST/PUT/PATCH/DELETE
-directos al historial. Un lector con registros no se puede eliminar; debe
-desactivarse para conservar la referencia histórica.
+intentos RFID guardan también el dispositivo lector que los reportó. Esta ruta
+acepta los filtros `persona`, `terreno`, `punto_acceso` (o `acceso`),
+`resultado`, `desde` y `hasta`; las fechas deben enviarse en formato ISO 8601.
+Los registros se generan mediante las operaciones de intento, no con
+POST/PUT/PATCH/DELETE directos al historial. Un lector con registros no se puede
+eliminar; debe desactivarse para conservar la referencia histórica.
+
+`POST /api/intentos-acceso/` implementa el contrato de la evaluación: requiere
+JWT y recibe únicamente `{"acceso": 12}`. La API obtiene la persona desde
+`request.user`, comprueba que exista el punto y esté activo, y evalúa los
+vínculos de vivienda o el permiso laboral vigente. Registra en el servidor la
+fecha, resultado y motivo; tanto los intentos permitidos como los denegados
+devuelven `201 Created`. Un acceso inexistente responde `404`, uno deshabilitado
+responde `403` sin crear un registro, y una cuenta sin perfil de persona recibe
+`403`. El cliente no puede enviar otra persona ni decidir el resultado.
+
+`GET /api/intentos-acceso/` consulta el mismo historial con paginación de diez
+registros por página, orden descendente por `fecha_hora` e ID. Acepta los
+filtros `persona`, `terreno`, `acceso` (también `punto_acceso`), `resultado`,
+`desde` y `hasta`; se pueden combinar. Residentes y trabajadores ven solo sus
+intentos; el administrador de terreno ve los intentos de sus terrenos. Ser
+administrador de una vivienda no concede acceso al historial completo del
+terreno.
+
+Para probarlo en Apidog, obtén un token con
+`POST /api/token/` (usuario `demo_residente_autorizado`), úsalo como Bearer
+token y consulta `GET /api/puntos-acceso/` para elegir el ID de `Acceso demo
+001`. Envía `POST /api/intentos-acceso/` con el JSON
+`{"acceso": 1}` (sustituye `1` por ese ID); verifica el `201 Created` y el
+campo `resultado`. Después consulta el historial con
+`GET /api/intentos-acceso/?resultado=permitido&page=1`. También puedes combinar
+filtros, por ejemplo `?terreno=<id_del_terreno>&resultado=permitido&desde=2026-01-01T00:00:00Z`
+(sustituye el marcador por un ID existente).
 
 `POST /api/solicitudes-acceso/` evalúa y registra un intento de acceso. Para
 RFID recibe `punto_acceso`, `dispositivo`, `canal: "rfid"` y `uid_recibido`,
@@ -118,13 +145,38 @@ dispositivo; la app usa JWT.
 
 Las relaciones se envían como IDs de los recursos relacionados. Un punto de
 acceso puede omitir `vivienda` para representar un acceso común, pero si se
-asigna una vivienda debe pertenecer al mismo terreno. La API responde `409
+asigna una vivienda debe pertenecer al mismo terreno. `activo` habilita o
+deshabilita el punto y es `true` por defecto. La API responde `409
 Conflict` cuando se intenta eliminar un terreno que aún tiene registros
 relacionados.
 
 Los campos de texto del dominio aceptan hasta 100 caracteres. Aplica las
 migraciones con `python manage.py migrate`. Para crear una cuenta inicial con
 permisos administrativos, ejecuta `python manage.py createsuperuser`.
+
+## Semillas para la demostración
+
+Con `DEBUG=True`, ejecuta `python manage.py seed_demo`. El comando crea de
+manera idempotente 100 personas, terrenos, viviendas y puntos de acceso, además
+de relaciones válidas y cuatro cuentas para las pruebas de la evaluación:
+
+| Escenario | Usuario |
+| --- | --- |
+| Administrador de terreno | `demo_admin_terreno` |
+| Residente autorizado | `demo_residente_autorizado` |
+| Residente sin permiso para otro acceso | `demo_residente_sin_permiso` |
+| Trabajador autorizado sin vivienda | `demo_trabajador` |
+
+La contraseña local de estas cuentas es `DemoSmartConnect2026!`. Son datos
+ficticios para desarrollo local: no ejecutes la carga en producción ni uses
+estas credenciales fuera de una base de datos de demostración. Obtén un JWT
+para una cuenta con `POST /api/token/`.
+
+La semilla también crea 14 intentos ficticios fechados el 1 de diciembre de
+2026 (UTC): el residente autorizado tiene 12 intentos —8 permitidos y 4
+denegados— para probar filtros y paginación; el residente sin permiso tiene un
+intento denegado y el trabajador uno permitido. Repetir el comando no duplica
+estos intentos.
 
 ## Modelos del dominio
 
@@ -145,6 +197,115 @@ acceso denegado requiere un motivo.
 Al desactivar un vínculo laboral se conservan sus permisos existentes, pero no
 autorizan solicitudes de acceso mientras el vínculo esté inactivo. Las nuevas
 asignaciones a vínculos inactivos se rechazan.
+
+### Diagrama entidad–relación actualizado
+
+```mermaid
+erDiagram
+    PERSONA ||--o{ TERRENO : administra
+    PERSONA ||--o{ VINCULO_VIVIENDA : vincula
+    VIVIENDA ||--o{ VINCULO_VIVIENDA : relaciona
+    TERRENO ||--o{ VIVIENDA : contiene
+    TERRENO ||--o{ PUNTO_ACCESO : habilita
+    VIVIENDA o|--o{ PUNTO_ACCESO : puede_tener
+    PERSONA ||--o{ VINCULO_LABORAL : trabaja
+    TERRENO ||--o{ VINCULO_LABORAL : emplea
+    VINCULO_LABORAL ||--o{ PERMISO_PUNTO : recibe
+    PUNTO_ACCESO ||--o{ PERMISO_PUNTO : autoriza
+    PERSONA ||--o| USUARIO : tiene_cuenta
+    PERSONA ||--o{ CREDENCIAL_RFID : posee
+    PUNTO_ACCESO ||--o{ DISPOSITIVO_ACCESO : tiene_lector
+    PUNTO_ACCESO ||--o{ REGISTRO_ACCESO : recibe_intentos
+    PERSONA o|--o{ REGISTRO_ACCESO : realiza
+    DISPOSITIVO_ACCESO o|--o{ REGISTRO_ACCESO : reporta
+    CREDENCIAL_RFID o|--o{ REGISTRO_ACCESO : identifica
+    USUARIO o|--o{ REGISTRO_ACCESO : autoriza
+    VISITA o|--o{ REGISTRO_ACCESO : justifica
+    PERSONA ||--o{ VISITA : visita
+    VIVIENDA ||--o{ VISITA : destino
+    USUARIO ||--o{ VISITA : registra
+
+    PERSONA {
+        int id PK
+        string nombre
+        string apellido
+    }
+    USUARIO {
+        int id PK
+        int cuenta_id FK
+        int persona_id FK
+    }
+    TERRENO {
+        int id PK
+        string nombre
+        int administrador_id FK
+    }
+    VIVIENDA {
+        int id PK
+        int terreno_id FK
+        string identificador
+        string tipo
+    }
+    PUNTO_ACCESO {
+        int id PK
+        int terreno_id FK
+        int vivienda_id FK
+        string nombre
+        string tipo
+        string uso
+        boolean activo
+    }
+    VINCULO_VIVIENDA {
+        int persona_id PK
+        int vivienda_id PK
+        string rol
+    }
+    VINCULO_LABORAL {
+        int id PK
+        int persona_id FK
+        int terreno_id FK
+        string funcion
+        boolean activo
+    }
+    PERMISO_PUNTO {
+        int vinculo_laboral_id PK
+        int punto_acceso_id PK
+    }
+    CREDENCIAL_RFID {
+        int id PK
+        int titular_id FK
+        string uid UK
+        string estado
+    }
+    DISPOSITIVO_ACCESO {
+        int id PK
+        int punto_acceso_id FK
+        string nombre
+        string clave_hash
+        boolean activo
+    }
+    VISITA {
+        int id PK
+        int visitante_id FK
+        int vivienda_destino_id FK
+        int registrada_por_id FK
+        datetime fecha_hora_registro
+        datetime fecha_hora_salida
+    }
+    REGISTRO_ACCESO {
+        int id PK
+        int punto_acceso_id FK
+        datetime fecha_hora
+        string canal
+        string resultado
+        int persona_id FK
+        int credencial_id FK
+        int dispositivo_id FK
+        int visita_id FK
+        int autorizado_por_id FK
+        string motivo_denegacion
+    }
+```
 
 ## Configuración de base de datos
 

@@ -7,6 +7,7 @@ from inventory.views import EquipmentViewSet
 from smartconnect.views import (
     CredencialRFIDViewSet,
     DispositivoAccesoViewSet,
+    IntentoAccesoView,
     PersonaViewSet,
     PermisoPuntoViewSet,
     PuntoAccesoViewSet,
@@ -51,6 +52,11 @@ urlpatterns = [
         "api/solicitudes-acceso/",
         SolicitudAccesoView.as_view(),
         name="solicitud-acceso",
+    ),
+    path(
+        "api/intentos-acceso/",
+        IntentoAccesoView.as_view(),
+        name="intento-acceso",
     ),
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
