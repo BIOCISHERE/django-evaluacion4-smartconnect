@@ -96,6 +96,19 @@ REST_FRAMEWORK = {
     'DEFAULT_FILTER_BACKENDS': [
         'smartconnect.pagination.StableOrderingFilter',
     ],
+    # Proxies delante de Django: 0 en local, 1 en AWS (NGINX). Permite que el
+    # límite de intentos use la IP real del cliente (X-Forwarded-For).
+    'NUM_PROXIES': int(os.getenv('NUM_PROXIES', '0')) or None,
+}
+
+
+# Caché en archivos: la comparten todos los workers de Gunicorn, así el límite
+# de intentos del canje QR se cuenta una sola vez por cliente.
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': os.getenv('CACHE_DIR', str(BASE_DIR / '.cache')),
+    }
 }
 
 
@@ -170,6 +183,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+# Carpeta donde collectstatic reúne los estáticos para que NGINX los sirva en producción.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
 # Email

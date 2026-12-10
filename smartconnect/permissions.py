@@ -13,6 +13,7 @@ from .models import (
     Terreno,
     Usuario,
     VinculoLaboral,
+    VinculoLaboralPerfil,
     VinculoVivienda,
     VinculoViviendaRol,
     Vivienda,
@@ -52,6 +53,13 @@ def scoped_queryset(queryset, user):
         persona_id=person.pk,
         activo=True,
     ).values("terreno_id")
+    # Perfil Operador: consulta (solo lectura) los maestros de los terrenos
+    # donde tiene un vínculo laboral activo con ese perfil.
+    operator_terrains = VinculoLaboral.objects.filter(
+        persona_id=person.pk,
+        activo=True,
+        perfil=VinculoLaboralPerfil.OPERADOR,
+    ).values("terreno_id")
     resident_terrains = Vivienda.objects.filter(
         pk__in=own_homes
     ).values("terreno_id")
@@ -64,6 +72,7 @@ def scoped_queryset(queryset, user):
         | Q(terreno_id__in=resident_terrains, vivienda__isnull=True)
         | Q(vivienda_id__in=own_homes)
         | Q(pk__in=active_work_points)
+        | Q(terreno_id__in=operator_terrains)
     ).values("pk")
 
     model = queryset.model
@@ -73,6 +82,9 @@ def scoped_queryset(queryset, user):
             | Q(vinculos_vivienda__vivienda_id__in=managed_homes)
             | Q(vinculos_vivienda__vivienda__terreno_id__in=managed_terrains)
             | Q(vinculos_laborales__terreno_id__in=managed_terrains)
+            | Q(vinculos_vivienda__vivienda__terreno_id__in=operator_terrains)
+            | Q(vinculos_laborales__terreno_id__in=operator_terrains)
+            | Q(terrenos_administrados__in=operator_terrains)
         ).distinct()
     if model is Terreno:
         return queryset.filter(
@@ -85,6 +97,7 @@ def scoped_queryset(queryset, user):
             Q(pk__in=own_homes)
             | Q(pk__in=managed_homes)
             | Q(terreno_id__in=managed_terrains)
+            | Q(terreno_id__in=operator_terrains)
         ).distinct()
     if model is PuntoAcceso:
         return queryset.filter(pk__in=allowed_points)
@@ -220,17 +233,24 @@ def can_manage_resource(user, model, attrs=None, instance=None):
         )
     if model is VinculoVivienda:
         home = value("vivienda")
-        return bool(
-            home
-            and (
-                _is_managed_terrain(person, home.terreno)
-                or VinculoVivienda.objects.filter(
-                    persona=person,
-                    vivienda=home,
-                    rol=VinculoViviendaRol.PROPIETARIO_ADMINISTRADOR,
-                ).exists()
-            )
-        )
+        if not home:
+            return False
+        if _is_managed_terrain(person, home.terreno):
+            return True
+        # El propietario administrador asigna propietarios, arrendatarios y
+        # convivientes de su vivienda, pero no reparte ni quita su propio rol:
+        # crear, ascender, degradar o eliminar a un propietario administrador
+        # queda reservado al administrador del terreno.
+        roles = {value("rol")}
+        if instance is not None:
+            roles.add(instance.rol)
+        if VinculoViviendaRol.PROPIETARIO_ADMINISTRADOR in roles:
+            return False
+        return VinculoVivienda.objects.filter(
+            persona=person,
+            vivienda=home,
+            rol=VinculoViviendaRol.PROPIETARIO_ADMINISTRADOR,
+        ).exists()
     if model is CredencialRFID:
         return _person_is_in_managed_terrain(person, value("titular"))
     return False

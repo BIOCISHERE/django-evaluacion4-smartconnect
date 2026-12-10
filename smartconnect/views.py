@@ -147,6 +147,7 @@ MOTIVO_QR_OTRO_ACCESO = "La invitación no corresponde a este acceso."
 MOTIVO_QR_REVOCADA = "Invitación revocada."
 MOTIVO_QR_UTILIZADA = "Invitación ya utilizada."
 MOTIVO_QR_VENCIDA = "Invitación vencida."
+MOTIVO_QR_SIN_AUTORIDAD = "El solicitante ya no puede autorizar este acceso."
 
 
 def evaluar_autorizacion(person, point):
@@ -312,6 +313,10 @@ def _motivo_rechazo_qr(invitacion, point, now):
         return MOTIVO_QR_UTILIZADA
     if invitacion.esta_vencida(now):
         return MOTIVO_QR_VENCIDA
+    # La autoridad se vuelve a comprobar al canjear: si el solicitante dejó la
+    # vivienda o el terreno, su invitación ya no abre la puerta.
+    if not puntos_invitables(invitacion.solicitante).filter(pk=point.pk).exists():
+        return MOTIVO_QR_SIN_AUTORIDAD
     if not point.activo:
         return MOTIVO_ACCESO_DESHABILITADO
     return None

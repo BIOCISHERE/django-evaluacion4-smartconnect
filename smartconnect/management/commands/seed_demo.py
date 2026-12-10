@@ -25,6 +25,7 @@ from smartconnect.models import (
     Terreno,
     Usuario,
     VinculoLaboral,
+    VinculoLaboralPerfil,
     VinculoVivienda,
     VinculoViviendaRol,
     Vivienda,
@@ -42,6 +43,9 @@ PROPIETARIO_ADMIN = 1
 RESIDENTE = 2
 SIN_PERMISO = 3
 TRABAJADOR = 4
+# El operador se agrega después de las 100 personas base (índice 100) para no
+# alterar a quién administra cada terreno.
+OPERADOR = 100
 
 SCENARIO_PEOPLE = (
     ("Demo Admin", "Terreno"),
@@ -56,6 +60,7 @@ SCENARIO_ACCOUNTS = (
     ("demo_residente_autorizado", RESIDENTE),
     ("demo_residente_sin_permiso", SIN_PERMISO),
     ("demo_trabajador", TRABAJADOR),
+    ("demo_operador", OPERADOR),
 )
 SEED_ACCESS_START = datetime(2026, 12, 1, 12, tzinfo=datetime_timezone.utc)
 
@@ -112,7 +117,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                "Semillas listas: 100 personas, terrenos, viviendas y puntos "
+                "Semillas listas: 100 personas (más el operador), terrenos, viviendas y puntos "
                 f"de acceso; {RegistroAcceso.objects.count()} intentos de acceso "
                 f"(móvil, UID y QR), {Invitacion.objects.count()} invitaciones y "
                 "escenarios de prueba configurados."
@@ -138,6 +143,11 @@ class Command(BaseCommand):
                 apellido=apellido,
             )
             people.append(person)
+        operator, _ = Persona.objects.get_or_create(
+            nombre="Demo Operador",
+            apellido="Terreno",
+        )
+        people.append(operator)
         return people
 
     def _seed_terrains(self, people):
@@ -221,6 +231,18 @@ class Command(BaseCommand):
         PermisoPunto.objects.get_or_create(
             vinculo_laboral=employment,
             punto_acceso=points[0],
+        )
+
+        # Operador: consulta los maestros de Terreno demo 001 (solo lectura).
+        # No tiene permisos de punto, así que no ingresa por ninguna puerta.
+        VinculoLaboral.objects.update_or_create(
+            persona=people[OPERADOR],
+            terreno=terrains[0],
+            defaults={
+                "funcion": "Operador de portería",
+                "perfil": VinculoLaboralPerfil.OPERADOR,
+                "activo": True,
+            },
         )
 
     def _seed_credentials_and_readers(self, people, points):
