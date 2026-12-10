@@ -50,8 +50,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
-    'inventory',
-    'smartconnect'
+    'smartconnect',
 ]
 
 MIDDLEWARE = [
@@ -91,6 +90,11 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
+    ],
+    'DEFAULT_PAGINATION_CLASS': 'smartconnect.pagination.SmartConnectPagination',
+    'PAGE_SIZE': 10,
+    'DEFAULT_FILTER_BACKENDS': [
+        'smartconnect.pagination.StableOrderingFilter',
     ],
 }
 
@@ -153,9 +157,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'es-cl'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Santiago'
 
 USE_I18N = True
 
@@ -175,4 +179,21 @@ MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
+}
+
+
+# Límite de intentos del canje público de invitaciones (POST /api/accesos/invitacion/).
+CANJE_QR_RATE = os.getenv('CANJE_QR_RATE', '10/minute').strip()
+
+# Información pública del proyecto, entregada por GET /api/info/.
+PROJECT_INFO = {
+    'autor': ['Benjamin Ocaranza'],
+    'asignatura': 'Programación Back End',
+    'proyecto': 'SmartConnect',
+    'descripcion': (
+        'API RESTful para administrar terrenos, viviendas, personas y puntos de '
+        'acceso, con autenticación JWT, permisos por ámbito, control de ingreso '
+        'por UID, móvil y QR, invitaciones temporales e historial de intentos.'
+    ),
+    'version': '1.0',
 }

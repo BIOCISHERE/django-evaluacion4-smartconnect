@@ -1,5 +1,12 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import (
+    MaxValueValidator,
+    MinLengthValidator,
+    MinValueValidator,
+)
 from django.db import models
 
 
@@ -27,26 +34,91 @@ class RegistroAccesoResultado(models.TextChoices):
     DENEGADO = "denegado", "Denegado"
 
 
-class RegistroAccesoCanal(models.TextChoices):
-    RFID = "rfid", "RFID"
-    APP = "app", "Aplicación"
+class RegistroAccesoMedio(models.TextChoices):
+    UID = "uid", "Credencial UID"
+    MOVIL = "movil", "Móvil"
+    QR = "qr", "Invitación QR"
+
+
+class VinculoLaboralPerfil(models.TextChoices):
+    TRABAJADOR = "trabajador", "Trabajador"
+    OPERADOR = "operador", "Operador"
+
+
+class InvitacionEstado(models.TextChoices):
+    VIGENTE = "vigente", "Vigente"
+    UTILIZADA = "utilizada", "Utilizada"
+    REVOCADA = "revocada", "Revocada"
+
+
+class CambioDuracionAlcance(models.TextChoices):
+    PREDETERMINADO = "predeterminado", "Duración predeterminada del terreno"
+    INVITACION = "invitacion", "Invitación vigente"
+
+
+# Límites documentados para la duración de las invitaciones, en minutos.
+DURACION_INVITACION_PREDETERMINADA = 30
+DURACION_INVITACION_MINIMA = 1
+DURACION_INVITACION_MAXIMA = 1440
+VALIDADORES_DURACION = [
+    MinValueValidator(
+        DURACION_INVITACION_MINIMA,
+        f"La duración debe ser de al menos {DURACION_INVITACION_MINIMA} minuto.",
+    ),
+    MaxValueValidator(
+        DURACION_INVITACION_MAXIMA,
+        f"La duración no puede superar {DURACION_INVITACION_MAXIMA} minutos.",
+    ),
+]
+
+
+class CredencialRFIDEstado(models.TextChoices):
+    ACTIVA = "activa", "Activa"
+    BLOQUEADA = "bloqueada", "Bloqueada"
+
+
+class ViviendaTipo(models.TextChoices):
+    CASA = "casa", "Casa"
+    DEPARTAMENTO = "departamento", "Departamento"
+
+
+NOMBRE_MINIMO = MinLengthValidator(
+    3,
+    "Debe tener al menos 3 caracteres.",
+)
 
 
 class Persona(models.Model):
-    nombre = models.CharField(max_length=100)
-    apellido = models.CharField(max_length=100)
+    nombre = models.CharField(max_length=100, validators=[NOMBRE_MINIMO])
+    apellido = models.CharField(max_length=100, validators=[NOMBRE_MINIMO])
 
     def __str__(self):
         return f"{self.nombre} {self.apellido}"
 
 
 class Terreno(models.Model):
-    nombre = models.CharField(max_length=100)
+    nombre = models.CharField(max_length=100, validators=[NOMBRE_MINIMO])
     administrador = models.ForeignKey(
         Persona,
         on_delete=models.PROTECT,
         related_name="terrenos_administrados",
     )
+    # Solo el administrador del terreno la modifica; afecta a las invitaciones nuevas.
+    duracion_invitacion_minutos = models.PositiveIntegerField(
+        default=DURACION_INVITACION_PREDETERMINADA,
+        validators=VALIDADORES_DURACION,
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(
+                    duracion_invitacion_minutos__gte=DURACION_INVITACION_MINIMA,
+                    duracion_invitacion_minutos__lte=DURACION_INVITACION_MAXIMA,
+                ),
+                name="terreno_duracion_invitacion_valida",
+            )
+        ]
 
     def __str__(self):
         return self.nombre
@@ -59,7 +131,15 @@ class Vivienda(DomainValidatedModel):
         related_name="viviendas",
     )
     identificador = models.CharField(max_length=100)
-    tipo = models.CharField(max_length=100)
+    tipo = models.CharField(max_length=20, choices=ViviendaTipo.choices)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(tipo__in=ViviendaTipo.values),
+                name="vivienda_tipo_valido",
+            )
+        ]
 
     def clean(self):
         super().clean()
@@ -120,7 +200,22 @@ class VinculoLaboral(models.Model):
         related_name="vinculos_laborales",
     )
     funcion = models.CharField(max_length=100)
+    # El operador puede consultar los maestros de su terreno; el acceso físico
+    # sigue dependiendo de sus permisos por punto.
+    perfil = models.CharField(
+        max_length=20,
+        choices=VinculoLaboralPerfil.choices,
+        default=VinculoLaboralPerfil.TRABAJADOR,
+    )
     activo = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(perfil__in=VinculoLaboralPerfil.values),
+                name="vinculo_laboral_perfil_valido",
+            )
+        ]
 
     def __str__(self):
         return f"{self.persona} - {self.funcion} ({self.terreno})"
@@ -170,7 +265,7 @@ class PuntoAcceso(DomainValidatedModel):
         null=True,
         blank=True,
     )
-    nombre = models.CharField(max_length=100)
+    nombre = models.CharField(max_length=100, validators=[NOMBRE_MINIMO])
     tipo = models.CharField(max_length=100)
     uso = models.CharField(max_length=100)
     activo = models.BooleanField(default=True)
@@ -212,8 +307,22 @@ class CredencialRFID(models.Model):
         on_delete=models.PROTECT,
         related_name="credenciales_rfid",
     )
+    Estado = CredencialRFIDEstado
+
     uid = models.CharField(max_length=100, unique=True)
-    estado = models.CharField(max_length=100)
+    estado = models.CharField(
+        max_length=20,
+        choices=CredencialRFIDEstado.choices,
+        default=CredencialRFIDEstado.ACTIVA,
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(estado__in=CredencialRFIDEstado.values),
+                name="credencial_rfid_estado_valido",
+            )
+        ]
 
     def __str__(self):
         return self.uid
@@ -225,7 +334,7 @@ class DispositivoAcceso(models.Model):
         on_delete=models.PROTECT,
         related_name="dispositivos",
     )
-    nombre = models.CharField(max_length=100)
+    nombre = models.CharField(max_length=100, validators=[NOMBRE_MINIMO])
     clave_hash = models.CharField(max_length=128)
     activo = models.BooleanField(default=True)
 
@@ -241,31 +350,162 @@ class DispositivoAcceso(models.Model):
         return f"{self.nombre} - {self.punto_acceso}"
 
 
-class Visita(models.Model):
-    visitante = models.ForeignKey(
+class Invitacion(DomainValidatedModel):
+    """Invitación temporal de un solicitante para un invitado sin cuenta.
+
+    El código QR funciona como credencial de un solo uso para un acceso.
+    "Vencida" no se guarda como estado: se calcula comparando vence_en con la
+    hora actual, así un ajuste de duración cambia el vencimiento del mismo QR.
+    """
+
+    Estado = InvitacionEstado
+
+    solicitante = models.ForeignKey(
         Persona,
         on_delete=models.PROTECT,
-        related_name="visitas",
+        related_name="invitaciones_solicitadas",
     )
-    vivienda_destino = models.ForeignKey(
-        Vivienda,
+    nombre_invitado = models.CharField(max_length=100, validators=[NOMBRE_MINIMO])
+    acceso = models.ForeignKey(
+        PuntoAcceso,
         on_delete=models.PROTECT,
-        related_name="visitas",
+        related_name="invitaciones",
     )
-    registrada_por = models.ForeignKey(
-        Usuario,
+    codigo_qr = models.CharField(max_length=64, unique=True, editable=False)
+    emitida_en = models.DateTimeField()
+    duracion_minutos = models.PositiveIntegerField(validators=VALIDADORES_DURACION)
+    vence_en = models.DateTimeField()
+    estado = models.CharField(
+        max_length=20,
+        choices=InvitacionEstado.choices,
+        default=InvitacionEstado.VIGENTE,
+    )
+    utilizada_en = models.DateTimeField(null=True, blank=True)
+    revocada_en = models.DateTimeField(null=True, blank=True)
+    revocada_por = models.ForeignKey(
+        Persona,
         on_delete=models.PROTECT,
-        related_name="visitas_registradas",
+        related_name="invitaciones_revocadas",
+        null=True,
+        blank=True,
     )
-    fecha_hora_registro = models.DateTimeField()
-    fecha_hora_salida = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(estado__in=InvitacionEstado.values),
+                name="invitacion_estado_valido",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    duracion_minutos__gte=DURACION_INVITACION_MINIMA,
+                    duracion_minutos__lte=DURACION_INVITACION_MAXIMA,
+                ),
+                name="invitacion_duracion_valida",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(vence_en__gt=models.F("emitida_en")),
+                name="invitacion_vence_despues_de_emitir",
+            ),
+        ]
+
+    @staticmethod
+    def calcular_vencimiento(emitida_en, duracion_minutos):
+        return emitida_en + timedelta(minutes=duracion_minutos)
+
+    def esta_vencida(self, ahora):
+        return ahora >= self.vence_en
+
+    def esta_vigente(self, ahora):
+        return self.estado == InvitacionEstado.VIGENTE and not self.esta_vencida(ahora)
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.emitida_en and self.duracion_minutos:
+            esperado = self.calcular_vencimiento(self.emitida_en, self.duracion_minutos)
+            if self.vence_en != esperado:
+                errors["vence_en"] = (
+                    "El vencimiento debe ser la emisión más la duración aplicada."
+                )
+        if self.estado == InvitacionEstado.UTILIZADA and not self.utilizada_en:
+            errors["utilizada_en"] = "Indica cuándo se utilizó la invitación."
+        if self.estado == InvitacionEstado.REVOCADA and not (
+            self.revocada_en and self.revocada_por_id
+        ):
+            errors["revocada_en"] = "Indica cuándo y quién revocó la invitación."
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
-        return f"Visita de {self.visitante} a {self.vivienda_destino}"
+        return f"Invitación de {self.solicitante} para {self.nombre_invitado}"
+
+
+class CambioDuracionInvitacion(DomainValidatedModel):
+    """Auditoría de los cambios de duración: quién, cuándo y valores anterior y nuevo."""
+
+    Alcance = CambioDuracionAlcance
+
+    alcance = models.CharField(max_length=20, choices=CambioDuracionAlcance.choices)
+    terreno = models.ForeignKey(
+        Terreno,
+        on_delete=models.PROTECT,
+        related_name="cambios_duracion",
+    )
+    invitacion = models.ForeignKey(
+        Invitacion,
+        on_delete=models.PROTECT,
+        related_name="cambios_duracion",
+        null=True,
+        blank=True,
+    )
+    cambiado_por = models.ForeignKey(
+        Persona,
+        on_delete=models.PROTECT,
+        related_name="cambios_duracion_realizados",
+    )
+    fecha_hora = models.DateTimeField()
+    valor_anterior = models.PositiveIntegerField(validators=VALIDADORES_DURACION)
+    valor_nuevo = models.PositiveIntegerField(validators=VALIDADORES_DURACION)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        alcance=CambioDuracionAlcance.PREDETERMINADO,
+                        invitacion__isnull=True,
+                    )
+                    | models.Q(
+                        alcance=CambioDuracionAlcance.INVITACION,
+                        invitacion__isnull=False,
+                    )
+                ),
+                name="cambio_duracion_alcance_coherente",
+            )
+        ]
+
+    def clean(self):
+        super().clean()
+        if (
+            self.invitacion_id
+            and self.terreno_id
+            and self.invitacion.acceso.terreno_id != self.terreno_id
+        ):
+            raise ValidationError(
+                {"invitacion": "La invitación debe pertenecer al terreno indicado."}
+            )
+
+    def __str__(self):
+        return (
+            f"{self.get_alcance_display()}: {self.valor_anterior} -> "
+            f"{self.valor_nuevo} min"
+        )
 
 
 class RegistroAcceso(DomainValidatedModel):
     Resultado = RegistroAccesoResultado
+    Medio = RegistroAccesoMedio
 
     punto_acceso = models.ForeignKey(
         PuntoAcceso,
@@ -273,9 +513,9 @@ class RegistroAcceso(DomainValidatedModel):
         related_name="registros_acceso",
     )
     fecha_hora = models.DateTimeField()
-    canal = models.CharField(
-        max_length=100,
-        choices=RegistroAccesoCanal.choices,
+    medio = models.CharField(
+        max_length=10,
+        choices=RegistroAccesoMedio.choices,
     )
     resultado = models.CharField(
         max_length=100,
@@ -303,21 +543,16 @@ class RegistroAcceso(DomainValidatedModel):
         null=True,
         blank=True,
     )
-    visita = models.ForeignKey(
-        Visita,
-        on_delete=models.SET_NULL,
+    # Para QR se guarda la invitación (que identifica al invitado y al
+    # solicitante), nunca el código completo.
+    invitacion = models.ForeignKey(
+        Invitacion,
+        on_delete=models.PROTECT,
         related_name="registros_acceso",
         null=True,
         blank=True,
     )
-    autorizado_por = models.ForeignKey(
-        Usuario,
-        on_delete=models.SET_NULL,
-        related_name="registros_acceso_autorizados",
-        null=True,
-        blank=True,
-    )
-    motivo_denegacion = models.CharField(max_length=100, null=True, blank=True)
+    motivo = models.CharField(max_length=150)
 
     class Meta:
         constraints = [
@@ -326,14 +561,12 @@ class RegistroAcceso(DomainValidatedModel):
                 name="registro_acceso_resultado_valido",
             ),
             models.CheckConstraint(
-                condition=(
-                    ~models.Q(resultado=RegistroAccesoResultado.DENEGADO)
-                    | (
-                        models.Q(motivo_denegacion__isnull=False)
-                        & ~models.Q(motivo_denegacion="")
-                    )
-                ),
-                name="registro_denegado_requiere_motivo",
+                condition=models.Q(medio__in=RegistroAccesoMedio.values),
+                name="registro_acceso_medio_valido",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(motivo=""),
+                name="registro_acceso_requiere_motivo",
             ),
         ]
 
@@ -341,13 +574,8 @@ class RegistroAcceso(DomainValidatedModel):
         super().clean()
         errors = {}
 
-        if (
-            self.resultado == RegistroAccesoResultado.DENEGADO
-            and not (self.motivo_denegacion or "").strip()
-        ):
-            errors["motivo_denegacion"] = (
-                "Indica el motivo cuando el acceso es denegado."
-            )
+        if not (self.motivo or "").strip():
+            errors["motivo"] = "Indica el motivo del resultado."
 
         if self.credencial_id:
             if not self.persona_id:
@@ -367,32 +595,25 @@ class RegistroAcceso(DomainValidatedModel):
                 )
 
         if self.dispositivo_id:
-            if self.canal != RegistroAccesoCanal.RFID:
+            if self.medio != RegistroAccesoMedio.UID:
                 errors["dispositivo"] = (
-                    "Solo una solicitud RFID puede asociarse a un lector."
+                    "Solo un intento por UID puede asociarse a un lector."
                 )
             elif self.dispositivo.punto_acceso_id != self.punto_acceso_id:
                 errors["dispositivo"] = (
                     "El lector debe estar asociado al punto del registro."
                 )
 
-        if self.visita_id:
-            if (
-                self.persona_id
-                and self.visita.visitante_id != self.persona_id
-            ):
-                errors["persona"] = (
-                    "La persona debe coincidir con el visitante de la visita."
+        if self.medio == RegistroAccesoMedio.QR:
+            if self.persona_id or self.credencial_id or self.dispositivo_id:
+                errors["medio"] = (
+                    "Un intento QR no identifica persona, credencial ni lector: "
+                    "se registra la invitación."
                 )
-            if (
-                self.punto_acceso_id
-                and self.visita.vivienda_destino.terreno_id
-                != self.punto_acceso.terreno_id
-            ):
-                errors["visita"] = (
-                    "La vivienda de destino y el punto de acceso deben "
-                    "pertenecer al mismo terreno."
-                )
+            if self.uid_recibido:
+                errors["uid_recibido"] = "Un intento QR no guarda UID."
+        elif self.invitacion_id:
+            errors["invitacion"] = "Solo un intento QR puede asociarse a una invitación."
 
         if errors:
             raise ValidationError(errors)

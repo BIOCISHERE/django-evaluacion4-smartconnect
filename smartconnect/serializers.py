@@ -8,18 +8,20 @@ from django.db import transaction
 from rest_framework import serializers
 
 from .models import (
+    DURACION_INVITACION_MAXIMA,
+    DURACION_INVITACION_MINIMA,
     CredencialRFID,
+    CambioDuracionInvitacion,
     DispositivoAcceso,
+    Invitacion,
     Persona,
     PermisoPunto,
     PuntoAcceso,
-    RegistroAccesoCanal,
     RegistroAcceso,
     Terreno,
     Usuario,
     VinculoLaboral,
     VinculoVivienda,
-    Visita,
     Vivienda,
 )
 
@@ -86,8 +88,8 @@ class UsuarioSerializer(serializers.Serializer):
         style={"input_type": "password"},
         trim_whitespace=False,
     )
-    nombre = serializers.CharField(max_length=100)
-    apellido = serializers.CharField(max_length=100)
+    nombre = serializers.CharField(max_length=100, min_length=3)
+    apellido = serializers.CharField(max_length=100, min_length=3)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -187,7 +189,10 @@ class RegistroSerializer(UsuarioSerializer):
 class TerrenoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Terreno
-        fields = ("id", "nombre", "administrador")
+        fields = ("id", "nombre", "administrador", "duracion_invitacion_minutos")
+        # Solo se cambia con POST /api/terrenos/{id}/duracion-invitacion/,
+        # que valida al administrador y registra la auditoría.
+        read_only_fields = ("duracion_invitacion_minutos",)
 
 
 class ViviendaSerializer(serializers.ModelSerializer):
@@ -213,7 +218,7 @@ class PuntoAccesoSerializer(serializers.ModelSerializer):
 class VinculoLaboralSerializer(serializers.ModelSerializer):
     class Meta:
         model = VinculoLaboral
-        fields = ("id", "persona", "terreno", "funcion", "activo")
+        fields = ("id", "persona", "terreno", "funcion", "perfil", "activo")
 
 
 class PermisoPuntoSerializer(serializers.ModelSerializer):
@@ -313,19 +318,6 @@ class VinculoViviendaSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class VisitaSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Visita
-        fields = (
-            "id",
-            "visitante",
-            "vivienda_destino",
-            "registrada_por",
-            "fecha_hora_registro",
-            "fecha_hora_salida",
-        )
-
-
 class RegistroAccesoSerializer(serializers.ModelSerializer):
     class Meta:
         model = RegistroAcceso
@@ -333,75 +325,24 @@ class RegistroAccesoSerializer(serializers.ModelSerializer):
             "id",
             "punto_acceso",
             "fecha_hora",
-            "canal",
+            "medio",
             "resultado",
+            "motivo",
             "persona",
             "credencial",
             "uid_recibido",
             "dispositivo",
-            "visita",
-            "autorizado_por",
-            "motivo_denegacion",
+            "invitacion",
         )
+        read_only_fields = fields
 
     def validate(self, attrs):
         _validate_model(RegistroAcceso, self.instance, attrs)
         return attrs
 
 
-class SolicitudAccesoSerializer(serializers.Serializer):
-    punto_acceso = serializers.PrimaryKeyRelatedField(
-        queryset=PuntoAcceso.objects.all()
-    )
-    dispositivo = serializers.PrimaryKeyRelatedField(
-        queryset=DispositivoAcceso.objects.all(),
-        required=False,
-    )
-    canal = serializers.ChoiceField(choices=RegistroAccesoCanal.choices)
-    uid_recibido = serializers.CharField(max_length=100, required=False)
-    proximidad_confirmada = serializers.BooleanField(required=False)
-
-    def validate(self, attrs):
-        canal = attrs["canal"]
-        if canal == RegistroAccesoCanal.RFID:
-            if not attrs.get("uid_recibido"):
-                raise serializers.ValidationError(
-                    {"uid_recibido": "Este campo es obligatorio para RFID."}
-                )
-            if "proximidad_confirmada" in attrs:
-                raise serializers.ValidationError(
-                    {
-                        "proximidad_confirmada": (
-                            "Este campo solo se utiliza en solicitudes desde la app."
-                        )
-                    }
-                )
-            if "dispositivo" not in attrs:
-                raise serializers.ValidationError(
-                    {"dispositivo": "Indica el lector RFID que envía la solicitud."}
-                )
-        else:
-            if "uid_recibido" in attrs:
-                raise serializers.ValidationError(
-                    {"uid_recibido": "No se utiliza UID en solicitudes desde la app."}
-                )
-            if "proximidad_confirmada" not in attrs:
-                raise serializers.ValidationError(
-                    {
-                        "proximidad_confirmada": (
-                            "Indica el resultado de la simulación de proximidad."
-                        )
-                    }
-                )
-            if "dispositivo" in attrs:
-                raise serializers.ValidationError(
-                    {"dispositivo": "La aplicación no utiliza un lector RFID."}
-                )
-        return attrs
-
-
-class IntentoAccesoSerializer(serializers.Serializer):
-    acceso = serializers.IntegerField(min_value=1)
+class _SoloCamposDeclaradosMixin:
+    """Rechaza campos que el contrato no admite, como persona o resultado."""
 
     def to_internal_value(self, data):
         if hasattr(data, "keys"):
@@ -414,3 +355,99 @@ class IntentoAccesoSerializer(serializers.Serializer):
                     }
                 )
         return super().to_internal_value(data)
+
+
+class AccesoUIDSerializer(_SoloCamposDeclaradosMixin, serializers.Serializer):
+    acceso = serializers.IntegerField(min_value=1)
+    uid = serializers.CharField(max_length=100)
+
+
+class AccesoInvitacionSerializer(_SoloCamposDeclaradosMixin, serializers.Serializer):
+    codigo_qr = serializers.CharField(max_length=128)
+    acceso = serializers.IntegerField(min_value=1)
+
+
+class AccesoMovilSerializer(_SoloCamposDeclaradosMixin, serializers.Serializer):
+    acceso = serializers.IntegerField(min_value=1)
+    proximidad_confirmada = serializers.BooleanField(required=False, default=True)
+
+
+class InvitacionSerializer(serializers.ModelSerializer):
+    """Contrato de POST /api/invitaciones/: el cliente solo envía nombre_invitado y acceso.
+
+    Solicitante, duración, emisión, vencimiento, estado y código los define el
+    servidor; si el cliente intenta enviarlos se responde 400.
+    """
+
+    CAMPOS_ENTRADA = ("nombre_invitado", "acceso")
+
+    acceso = serializers.PrimaryKeyRelatedField(queryset=PuntoAcceso.objects.all())
+    link_qr = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Invitacion
+        fields = (
+            "id",
+            "nombre_invitado",
+            "acceso",
+            "solicitante",
+            "duracion_minutos",
+            "emitida_en",
+            "vence_en",
+            "estado",
+            "link_qr",
+            "codigo_qr",
+        )
+        read_only_fields = (
+            "solicitante",
+            "duracion_minutos",
+            "emitida_en",
+            "vence_en",
+            "estado",
+            "codigo_qr",
+        )
+
+    def to_internal_value(self, data):
+        if hasattr(data, "keys"):
+            errores = {}
+            for campo in sorted(set(data.keys()) - set(self.CAMPOS_ENTRADA)):
+                if campo in ("duracion_minutos", "vence_en"):
+                    errores[campo] = (
+                        "La duración la define el administrador del terreno; "
+                        "no se puede enviar."
+                    )
+                else:
+                    errores[campo] = "Este campo no está permitido."
+            if errores:
+                raise serializers.ValidationError(errores)
+        return super().to_internal_value(data)
+
+    def get_link_qr(self, obj):
+        path = f"/api/invitaciones/{obj.pk}/qr/"
+        request = self.context.get("request")
+        return request.build_absolute_uri(path) if request else path
+
+
+class DuracionSerializer(_SoloCamposDeclaradosMixin, serializers.Serializer):
+    """Cuerpo para cambiar o ajustar una duración: {"duracion_minutos": N}."""
+
+    duracion_minutos = serializers.IntegerField(
+        min_value=DURACION_INVITACION_MINIMA,
+        max_value=DURACION_INVITACION_MAXIMA,
+    )
+
+
+class CambioDuracionInvitacionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CambioDuracionInvitacion
+        fields = (
+            "id",
+            "alcance",
+            "terreno",
+            "invitacion",
+            "cambiado_por",
+            "fecha_hora",
+            "valor_anterior",
+            "valor_nuevo",
+        )
+        read_only_fields = fields

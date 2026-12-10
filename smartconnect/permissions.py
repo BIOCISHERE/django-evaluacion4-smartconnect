@@ -1,10 +1,11 @@
 from django.db.models import Q
-from django.utils import timezone
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 
 from .models import (
+    CambioDuracionInvitacion,
     CredencialRFID,
     DispositivoAcceso,
+    Invitacion,
     Persona,
     PermisoPunto,
     PuntoAcceso,
@@ -14,7 +15,6 @@ from .models import (
     VinculoLaboral,
     VinculoVivienda,
     VinculoViviendaRol,
-    Visita,
     Vivienda,
 )
 
@@ -52,14 +52,6 @@ def scoped_queryset(queryset, user):
         persona_id=person.pk,
         activo=True,
     ).values("terreno_id")
-    own_visit_homes = Visita.objects.filter(
-        visitante_id=person.pk,
-        fecha_hora_registro__lte=timezone.now(),
-        fecha_hora_salida__isnull=True,
-    ).values("vivienda_destino_id")
-    own_visit_terrains = Vivienda.objects.filter(
-        pk__in=own_visit_homes
-    ).values("terreno_id")
     resident_terrains = Vivienda.objects.filter(
         pk__in=own_homes
     ).values("terreno_id")
@@ -71,8 +63,6 @@ def scoped_queryset(queryset, user):
         Q(terreno_id__in=managed_terrains)
         | Q(terreno_id__in=resident_terrains, vivienda__isnull=True)
         | Q(vivienda_id__in=own_homes)
-        | Q(vivienda_id__in=own_visit_homes)
-        | Q(terreno_id__in=own_visit_terrains, vivienda__isnull=True)
         | Q(pk__in=active_work_points)
     ).values("pk")
 
@@ -83,21 +73,18 @@ def scoped_queryset(queryset, user):
             | Q(vinculos_vivienda__vivienda_id__in=managed_homes)
             | Q(vinculos_vivienda__vivienda__terreno_id__in=managed_terrains)
             | Q(vinculos_laborales__terreno_id__in=managed_terrains)
-            | Q(visitas__vivienda_destino__terreno_id__in=managed_terrains)
         ).distinct()
     if model is Terreno:
         return queryset.filter(
             Q(administrador_id=person.pk)
             | Q(pk__in=resident_terrains)
             | Q(pk__in=own_work_terrains)
-            | Q(pk__in=own_visit_terrains)
         ).distinct()
     if model is Vivienda:
         return queryset.filter(
             Q(pk__in=own_homes)
             | Q(pk__in=managed_homes)
             | Q(terreno_id__in=managed_terrains)
-            | Q(pk__in=own_visit_homes)
         ).distinct()
     if model is PuntoAcceso:
         return queryset.filter(pk__in=allowed_points)
@@ -123,21 +110,51 @@ def scoped_queryset(queryset, user):
             | Q(titular__vinculos_vivienda__vivienda__terreno_id__in=managed_terrains)
             | Q(titular__vinculos_laborales__terreno_id__in=managed_terrains)
         ).distinct()
-    if model is Visita:
-        return queryset.filter(
-            Q(visitante_id=person.pk)
-            | Q(registrada_por_id=profile.pk)
-            | Q(vivienda_destino_id__in=managed_homes)
-            | Q(vivienda_destino__terreno_id__in=managed_terrains)
-        ).distinct()
     if model is RegistroAcceso:
         return queryset.filter(
             Q(persona_id=person.pk)
             | Q(punto_acceso__terreno_id__in=managed_terrains)
         ).distinct()
+    if model is CambioDuracionInvitacion:
+        return queryset.filter(terreno_id__in=managed_terrains)
+    if model is Invitacion:
+        # El código QR solo lo ven el solicitante y el administrador del terreno.
+        return queryset.filter(
+            Q(solicitante_id=person.pk) | Q(acceso__terreno_id__in=managed_terrains)
+        ).distinct()
     if model in (Usuario, DispositivoAcceso):
         return queryset.none()
     return queryset.none()
+
+
+def persona_de(user):
+    """Persona asociada a la cuenta autenticada, o None si no tiene perfil."""
+    profile = _profile(user)
+    return profile.persona if profile else None
+
+
+def puntos_invitables(person):
+    """Accesos para los que la persona tiene autoridad de invitar.
+
+    - Administrador del terreno: cualquier acceso de su terreno.
+    - Propietario administrador de una vivienda: la puerta privada de esa
+      vivienda y los accesos comunes (sin vivienda) de su terreno.
+    Propietarios normales, arrendatarios, convivientes y trabajadores no
+    generan invitaciones.
+    """
+    managed_terrains = Terreno.objects.filter(administrador_id=person.pk).values("pk")
+    managed_homes = VinculoVivienda.objects.filter(
+        persona_id=person.pk,
+        rol=VinculoViviendaRol.PROPIETARIO_ADMINISTRADOR,
+    ).values("vivienda_id")
+    managed_home_terrains = Vivienda.objects.filter(pk__in=managed_homes).values(
+        "terreno_id"
+    )
+    return PuntoAcceso.objects.filter(
+        Q(terreno_id__in=managed_terrains)
+        | Q(vivienda_id__in=managed_homes)
+        | Q(terreno_id__in=managed_home_terrains, vivienda__isnull=True)
+    )
 
 
 def _is_managed_terrain(person, terrain):
@@ -155,12 +172,6 @@ def _person_is_in_managed_terrain(person, target):
             or VinculoLaboral.objects.filter(
                 persona=target,
                 terreno__administrador=person,
-            ).exists()
-            or Visita.objects.filter(
-                visitante=target,
-                vivienda_destino__terreno__administrador=person,
-                fecha_hora_registro__lte=timezone.now(),
-                fecha_hora_salida__isnull=True,
             ).exists()
         )
     )
@@ -209,19 +220,6 @@ def can_manage_resource(user, model, attrs=None, instance=None):
         )
     if model is VinculoVivienda:
         home = value("vivienda")
-        return bool(
-            home
-            and (
-                _is_managed_terrain(person, home.terreno)
-                or VinculoVivienda.objects.filter(
-                    persona=person,
-                    vivienda=home,
-                    rol=VinculoViviendaRol.PROPIETARIO_ADMINISTRADOR,
-                ).exists()
-            )
-        )
-    if model is Visita:
-        home = value("vivienda_destino")
         return bool(
             home
             and (
