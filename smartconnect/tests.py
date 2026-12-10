@@ -2242,7 +2242,7 @@ class SeedDemoCommandTests(TestCase):
 
         self.assertEqual(
             Persona.objects.filter(nombre__startswith="Demo ").count(),
-            100,
+            101,  # 100 personas base + el operador
         )
         self.assertEqual(
             Terreno.objects.filter(nombre__startswith="Terreno demo ").count(),
@@ -2260,7 +2260,7 @@ class SeedDemoCommandTests(TestCase):
         )
         self.assertEqual(
             Usuario.objects.filter(cuenta__username__startswith="demo_").count(),
-            5,
+            6,
         )
         # 18 móvil + 4 UID + 4 QR, sin duplicar al ejecutar dos veces.
         self.assertEqual(RegistroAcceso.objects.count(), 26)
@@ -2370,6 +2370,14 @@ class SeedDemoCommandTests(TestCase):
                 format="json",
             ).status_code,
             status.HTTP_201_CREATED,
+        )
+
+        operator = client_for("demo_operador")
+        self.assertEqual(operator.get("/api/viviendas/").data["count"], 2)
+        self.assertEqual(operator.get("/api/puntos-acceso/").data["count"], 4)
+        self.assertEqual(
+            operator.post("/api/accesos/movil/", {"acceso": gate.pk}).data["resultado"],
+            RegistroAccesoResultado.DENEGADO,
         )
 
         self.assertIn("Semillas listas", output.getvalue())
@@ -3016,3 +3024,225 @@ class InvitacionGestionApiTests(InvitacionEscenarioMixin, APITestCase):
         self.assertEqual(
             self.client.post("/api/cambios-duracion/", {}, format="json").status_code, 405
         )
+
+
+class OperadorPermisosApiTests(AccesoTestMixin, APITestCase):
+    """Perfil Operador: consulta maestros de su terreno, sin modificarlos."""
+
+    def setUp(self):
+        self.crear_escenario()
+        self.operador = Persona.objects.create(nombre="Olga", apellido="Mena")
+        self.vinculo = VinculoLaboral.objects.create(
+            persona=self.operador,
+            terreno=self.terreno,
+            funcion="Operadora",
+            perfil="operador",
+        )
+        self.ajena = Persona.objects.create(nombre="Persona", apellido="Ajena")
+        VinculoVivienda.objects.create(
+            persona=self.ajena, vivienda=self.vivienda_sur, rol="propietario"
+        )
+        cuenta = get_user_model().objects.create_user("operadora", password="x-123456")
+        Usuario.objects.create(cuenta=cuenta, persona=self.operador)
+        self.client.force_authenticate(user=cuenta)
+
+    def ids(self, url):
+        data = self.client.get(url, {"page_size": 100}).json()
+        return {item["id"] for item in data["results"]}
+
+    def test_consulta_los_cuatro_maestros_de_su_terreno(self):
+        self.assertEqual(self.ids("/api/terrenos/"), {self.terreno.pk})
+        self.assertEqual(
+            self.ids("/api/viviendas/"), {self.vivienda.pk, self.otra_vivienda.pk}
+        )
+        self.assertEqual(
+            self.ids("/api/puntos-acceso/"),
+            {self.punto_vivienda.pk, self.punto_otra_vivienda.pk, self.punto_comun.pk},
+        )
+        personas = self.ids("/api/personas/")
+        self.assertIn(self.persona.pk, personas)  # residente del terreno
+        self.assertIn(self.administrador.pk, personas)
+        self.assertIn(self.operador.pk, personas)
+        self.assertNotIn(self.ajena.pk, personas)  # solo vive en otro terreno
+
+        self.assertEqual(
+            self.client.get(f"/api/viviendas/{self.vivienda_sur.pk}/").status_code, 404
+        )
+        self.assertEqual(
+            self.client.get(f"/api/puntos-acceso/{self.punto_sur.pk}/").status_code, 404
+        )
+
+    def test_no_crea_edita_ni_elimina_maestros(self):
+        crear = self.client.post(
+            "/api/viviendas/",
+            {"terreno": self.terreno.pk, "identificador": "Casa 9", "tipo": "casa"},
+            format="json",
+        )
+        self.assertEqual(crear.status_code, 403)
+        editar = self.client.patch(
+            f"/api/puntos-acceso/{self.punto_comun.pk}/", {"nombre": "Otro"}, format="json"
+        )
+        self.assertEqual(editar.status_code, 403)
+        self.assertEqual(
+            self.client.delete(f"/api/viviendas/{self.vivienda.pk}/").status_code, 403
+        )
+        self.assertEqual(
+            self.client.patch(
+                f"/api/terrenos/{self.terreno.pk}/", {"nombre": "Otro"}, format="json"
+            ).status_code,
+            403,
+        )
+        self.punto_comun.refresh_from_db()
+        self.assertEqual(self.punto_comun.nombre, "Portón común")
+
+    def test_no_ve_datos_sensibles_ni_historial_ajeno(self):
+        self.assertEqual(self.client.get("/api/credenciales-rfid/").json()["count"], 0)
+        RegistroAcceso.objects.create(
+            punto_acceso=self.punto_comun,
+            fecha_hora=timezone.now(),
+            medio="movil",
+            resultado="permitido",
+            motivo="Residente del terreno en un acceso común.",
+            persona=self.persona,
+        )
+        self.assertEqual(self.client.get("/api/registros-acceso/").json()["count"], 0)
+
+    def test_ingreso_sigue_las_reglas_del_dominio(self):
+        response = self.client.post(
+            "/api/accesos/movil/", {"acceso": self.punto_comun.pk}, format="json"
+        )
+        self.assertEqual(response.json()["resultado"], "denegado")
+
+    def test_trabajador_o_vinculo_inactivo_no_tienen_esta_vista(self):
+        self.vinculo.perfil = "trabajador"
+        self.vinculo.save()
+        self.assertEqual(self.ids("/api/viviendas/"), set())
+        self.vinculo.perfil = "operador"
+        self.vinculo.activo = False
+        self.vinculo.save()
+        self.assertEqual(self.ids("/api/viviendas/"), set())
+        self.assertEqual(self.ids("/api/puntos-acceso/"), set())
+
+
+class PropietarioAdministradorRolApiTests(InvitacionEscenarioMixin, APITestCase):
+    """El propietario administrador no reparte ni quita su propio rol."""
+
+    vinculos = "/api/vinculos-vivienda/"
+
+    def setUp(self):
+        super().setUp()
+        self.nuevo = Persona.objects.create(nombre="Nora", apellido="Vidal")
+        self.otro_admin = Persona.objects.create(nombre="Omar", apellido="Lagos")
+        VinculoVivienda.objects.create(
+            persona=self.otro_admin,
+            vivienda=self.vivienda,
+            rol="propietario_administrador",
+        )
+
+    def vinculo(self, persona):
+        return f"{self.vinculos}{persona.pk}-{self.vivienda.pk}/"
+
+    def test_propietario_administrador_asigna_roles_comunes(self):
+        self.client.force_authenticate(user=self.cuenta_propietario)
+        for rol in ("propietario", "arrendatario", "conviviente"):
+            VinculoVivienda.objects.filter(persona=self.nuevo).delete()
+            response = self.client.post(
+                self.vinculos,
+                {"persona": self.nuevo.pk, "vivienda": self.vivienda.pk, "rol": rol},
+                format="json",
+            )
+            self.assertEqual(response.status_code, 201, rol)
+        cambio = self.client.patch(
+            self.vinculo(self.persona), {"rol": "propietario"}, format="json"
+        )
+        self.assertEqual(cambio.status_code, 200)
+        self.assertEqual(self.client.delete(self.vinculo(self.nuevo)).status_code, 204)
+
+    def test_propietario_administrador_no_crea_ni_asciende_otro(self):
+        self.client.force_authenticate(user=self.cuenta_propietario)
+        crear = self.client.post(
+            self.vinculos,
+            {
+                "persona": self.nuevo.pk,
+                "vivienda": self.vivienda.pk,
+                "rol": "propietario_administrador",
+            },
+            format="json",
+        )
+        self.assertEqual(crear.status_code, 403)
+        ascender = self.client.patch(
+            self.vinculo(self.persona), {"rol": "propietario_administrador"}, format="json"
+        )
+        self.assertEqual(ascender.status_code, 403)
+        self.assertEqual(
+            VinculoVivienda.objects.get(persona=self.persona).rol, "arrendatario"
+        )
+
+    def test_propietario_administrador_no_degrada_ni_elimina_otro(self):
+        self.client.force_authenticate(user=self.cuenta_propietario)
+        degradar = self.client.patch(
+            self.vinculo(self.otro_admin), {"rol": "arrendatario"}, format="json"
+        )
+        self.assertEqual(degradar.status_code, 403)
+        self.assertEqual(self.client.delete(self.vinculo(self.otro_admin)).status_code, 403)
+        self.assertEqual(
+            VinculoVivienda.objects.get(persona=self.otro_admin).rol,
+            "propietario_administrador",
+        )
+
+    def test_administrador_del_terreno_gestiona_el_rol(self):
+        self.client.force_authenticate(user=self.cuenta_admin)
+        crear = self.client.post(
+            self.vinculos,
+            {
+                "persona": self.nuevo.pk,
+                "vivienda": self.vivienda.pk,
+                "rol": "propietario_administrador",
+            },
+            format="json",
+        )
+        self.assertEqual(crear.status_code, 201)
+        self.assertEqual(
+            self.client.patch(
+                self.vinculo(self.otro_admin), {"rol": "propietario"}, format="json"
+            ).status_code,
+            200,
+        )
+        self.assertEqual(self.client.delete(self.vinculo(self.nuevo)).status_code, 204)
+
+
+class CanjeAutoridadSolicitanteApiTests(InvitacionEscenarioMixin, APITestCase):
+    """Al canjear se vuelve a comprobar que el solicitante pueda autorizar el acceso."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        super().setUp()
+        creada = self.crear(self.cuenta_propietario, self.punto_vivienda).json()
+        self.invitacion = Invitacion.objects.get(pk=creada["id"])
+        self.codigo = creada["codigo_qr"]
+        self.client.force_authenticate(user=None)
+
+    def canjear(self):
+        return self.client.post(
+            "/api/accesos/invitacion/",
+            {"codigo_qr": self.codigo, "acceso": self.punto_vivienda.pk},
+            format="json",
+        ).json()
+
+    def test_solicitante_que_deja_la_vivienda_invalida_su_qr(self):
+        VinculoVivienda.objects.filter(persona=self.propietario).delete()
+        canje = self.canjear()
+        self.assertEqual(canje["resultado"], "denegado")
+        self.assertEqual(canje["motivo"], "El solicitante ya no puede autorizar este acceso.")
+        self.assertNotIn("persona", canje)
+        self.invitacion.refresh_from_db()
+        self.assertEqual(self.invitacion.estado, "vigente")  # no se consume
+
+    def test_solicitante_degradado_invalida_su_qr(self):
+        VinculoVivienda.objects.filter(persona=self.propietario).update(rol="propietario")
+        self.assertEqual(self.canjear()["resultado"], "denegado")
+
+    def test_solicitante_con_autoridad_sigue_funcionando(self):
+        self.assertEqual(self.canjear()["resultado"], "permitido")

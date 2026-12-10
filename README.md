@@ -176,7 +176,9 @@ Respuesta `201` denegada, sin datos personales:
 
 Motivos de rechazo: `Código QR no reconocido.`, `La invitación no corresponde a
 este acceso.`, `Invitación revocada.`, `Invitación ya utilizada.`,
-`Invitación vencida.` y `El acceso está deshabilitado.`. El historial guarda medio
+`Invitación vencida.`, `El solicitante ya no puede autorizar este acceso.` (la
+autoridad del solicitante se vuelve a comprobar al canjear, por ejemplo si dejó
+la vivienda) y `El acceso está deshabilitado.`. El historial guarda medio
 `qr`, la invitación (de la que salen invitado y solicitante) y nunca el código;
 un código desconocido queda sin persona ni invitación.
 
@@ -283,6 +285,13 @@ administrar el terreno y administrar vínculos de una vivienda son
 responsabilidades distintas. Estas son reglas iniciales del proyecto y deben
 revisarse con el docente.
 
+Asignación de personas a viviendas: el administrador del terreno gestiona todos
+los vínculos de las viviendas de su terreno. El propietario administrador de una
+vivienda asigna, cambia o quita propietarios, arrendatarios y convivientes de esa
+vivienda, pero no puede crear, ascender, degradar ni eliminar a un propietario
+administrador (`403`): ese rol solo lo asigna o quita el administrador del
+terreno.
+
 El alcance de esta evaluación es la API REST: la respuesta registra la
 decisión de autorización, no una apertura física. No se implementan ni se
 requieren para este entregable el control del portón ni la verificación real
@@ -349,7 +358,7 @@ Siempre se agrega el ID como desempate estable.
 
 Con `DEBUG=True`, ejecuta `python manage.py seed_demo`. El comando crea de
 manera idempotente 100 personas, terrenos, viviendas y puntos de acceso, además
-de relaciones válidas, cinco cuentas, invitaciones en cada estado e intentos
+de relaciones válidas, seis cuentas, invitaciones en cada estado e intentos
 por UID, móvil y QR para las pruebas de la evaluación.
 Ejecutarlo dos veces no duplica registros.
 
@@ -360,6 +369,7 @@ Ejecutarlo dos veces no duplica registros.
 | Residente autorizado (arrendatario de `Vivienda demo 001`) | `demo_residente_autorizado` |
 | Residente sin permiso para la puerta de `Vivienda demo 001` | `demo_residente_sin_permiso` |
 | Trabajador autorizado sin vivienda | `demo_trabajador` |
+| Operador de `Terreno demo 001` (consulta maestros, sin permisos de punto) | `demo_operador` |
 
 `Terreno demo 001` concentra los escenarios:
 
@@ -429,9 +439,12 @@ intento guarda un motivo.
 Al desactivar un vínculo laboral se conservan sus permisos existentes, pero no
 autorizan solicitudes de acceso mientras el vínculo esté inactivo. Las nuevas
 asignaciones a vínculos inactivos se rechazan. El `perfil` de un vínculo
-laboral distingue al `trabajador` del `operador`, que podrá consultar los
-maestros de su terreno; el acceso físico de ambos depende de sus permisos por
-punto.
+laboral distingue al `trabajador` del `operador`. El operador, con un vínculo
+activo, consulta en solo lectura los cuatro maestros de su terreno (personas
+vinculadas al terreno, el terreno, sus viviendas y sus puntos de acceso); no
+puede crearlos, editarlos ni eliminarlos (`403`) y no ve credenciales ni el
+historial de otras personas. El acceso físico de ambos perfiles depende solo de
+sus permisos por punto.
 
 ### Invitaciones temporales
 
