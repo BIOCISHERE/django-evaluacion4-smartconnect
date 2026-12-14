@@ -3,6 +3,50 @@
 API RESTful con Django REST Framework para el control de acceso a terrenos y
 viviendas del caso SmartConnect (Programación Back End TI3041, Unidad 3).
 
+- **Autor:** Benjamin Ocaranza (trabajo individual).
+- **URL base en AWS:** `http://13.216.91.39` (por ejemplo
+  `http://13.216.91.39/api/info/`). Ver [Despliegue en AWS](#despliegue-en-aws).
+- **Stack:** Python, Django 5.2, Django REST Framework, Simple JWT, MySQL/MariaDB.
+
+## Instalación local
+
+Requisitos: Python 3.10 o superior y, para usar MySQL, un servidor MySQL o
+MariaDB (por ejemplo MAMP). Sin `.env` el proyecto usa SQLite.
+
+```bash
+git clone https://github.com/BIOCISHERE/django-evaluacion4-smartconnect.git
+cd django-evaluacion4-smartconnect
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env               # completar SECRET_KEY y los datos DB_*
+python manage.py migrate
+python manage.py seed_demo         # requiere DEBUG=True en el .env
+python manage.py createsuperuser   # opcional, para /admin/
+python manage.py runserver
+```
+
+La API queda en `http://127.0.0.1:8000/api/`. Las cuentas de prueba y sus
+escenarios están en [Semillas para la demostración](#semillas-para-la-demostración).
+
+Pruebas automáticas: `python manage.py test smartconnect`.
+
+### Variables de entorno
+
+| Variable | Uso | Local | AWS |
+| --- | --- | --- | --- |
+| `SECRET_KEY` | Clave de Django (obligatoria con `DEBUG=False`) | opcional | clave nueva y secreta |
+| `DEBUG` | Modo depuración | `True` | `False` |
+| `ALLOWED_HOSTS` | Hosts permitidos, separados por coma | `localhost,127.0.0.1` | IP pública |
+| `DB_ENGINE` | `django.db.backends.sqlite3` o `django.db.backends.mysql` | según el caso | `mysql` |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Conexión MySQL/MariaDB | MAMP | MariaDB local (`127.0.0.1:3306`) |
+| `NUM_PROXIES` | Proxies delante de Django (IP real del cliente) | `0` | `1` (NGINX) |
+| `CANJE_QR_RATE` | Límite del canje público de QR por IP | `10/minute` | `10/minute` |
+| `CACHE_DIR` | Carpeta de la caché en archivos (opcional) | `.cache/` | `.cache/` |
+
+Los valores reales solo existen en el `.env` de cada equipo; el repositorio
+incluye únicamente `.env.example`, sin secretos.
+
 ## API REST
 
 La API usa Django REST Framework y expone estos recursos:
@@ -616,3 +660,58 @@ Sin un archivo `.env`, el proyecto usa SQLite en `db.sqlite3`. Para conectarlo a
 MySQL, copia `.env.example` como `.env` y completa `DB_NAME`, `DB_USER`,
 `DB_PASSWORD`, `DB_HOST` y `DB_PORT`. El archivo `.env` está excluido de Git;
 no subas credenciales ni claves reales al repositorio.
+
+## Despliegue en AWS
+
+La API está publicada en **`http://13.216.91.39`** (Elastic IP). Por acuerdo con
+el docente se publica solo por HTTP, sin HTTPS.
+
+| Componente | Uso |
+| --- | --- |
+| EC2 · Amazon Linux 2023 | Servidor de la aplicación |
+| Elastic IP | IP pública fija (`13.216.91.39`) |
+| Security Group | Entrada solo por 22 (SSH, IP del autor) y 80 (HTTP) |
+| MariaDB 10.5 | Base de datos `smartconnect` en la misma instancia (puerto 3306 cerrado al exterior) |
+| Gunicorn (systemd) | Ejecuta Django (`config.wsgi`) con 3 workers mediante un socket Unix |
+| NGINX | Proxy inverso en el puerto 80 y entrega de `staticfiles/` |
+
+Resumen de los pasos (el proyecto queda en `/var/www/smartconnect`):
+
+1. Instalar `python3.14`, `python3.14-devel`, `nginx`, `git`, `gcc`,
+   `mariadb105-devel` y `mariadb105-server`; crear la base de datos
+   `smartconnect` (utf8mb4) y su usuario.
+2. Clonar el repositorio, crear el entorno `venv` e instalar
+   `requirements.txt`; Gunicorn se instala aparte con
+   `pip install gunicorn` porque solo se usa en el servidor.
+3. Crear el `.env` del servidor con `DEBUG=False`, una `SECRET_KEY` nueva,
+   `ALLOWED_HOSTS` con la IP pública, los datos `DB_*` y `NUM_PROXIES=1`, con
+   permisos `600`. `settings.py` no se edita en el servidor.
+4. `python manage.py migrate`, `collectstatic --noinput`, `createsuperuser` y
+   `DEBUG=True python manage.py seed_demo` (la semilla está bloqueada con
+   `DEBUG=False`; la variable solo aplica a ese comando).
+5. Servicio `gunicorn.service` en systemd y sitio de NGINX con
+   `proxy_pass` al socket y `alias` a `staticfiles/`.
+
+`python manage.py check --deploy` solo informa los avisos de HTTPS
+(`SECURE_HSTS_SECONDS`, `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`,
+`CSRF_COOKIE_SECURE`), esperables porque el despliegue acordado es HTTP.
+
+Para actualizar la instancia después de un merge en `main`:
+
+```bash
+cd /var/www/smartconnect
+source venv/bin/activate
+git pull origin main
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py collectstatic --noinput
+sudo systemctl restart gunicorn
+```
+
+Comprobaciones rápidas desde cualquier equipo:
+
+```bash
+curl http://13.216.91.39/api/info/            # 200, información del proyecto
+curl -i http://13.216.91.39/no-existe/        # 404 en JSON (handler404, DEBUG=False)
+curl -i http://13.216.91.39/api/personas/     # 401 sin JWT
+```
