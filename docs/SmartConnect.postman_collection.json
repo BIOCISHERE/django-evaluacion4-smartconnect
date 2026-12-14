@@ -1,0 +1,6541 @@
+{
+  "info": {
+    "name": "SmartConnect API",
+    "description": "Colección de la API SmartConnect (TI3041). Ejecuta primero \"Obtener tokens JWT\": guarda el token en bearerToken y las demás peticiones lo usan. Completa username/password, device_id/device_key y codigo_qr antes de usarlas. No incluye secretos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Público",
+      "description": "",
+      "item": [
+        {
+          "name": "Información del proyecto",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/info/",
+              "path": [
+                "api",
+                "info"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/info/",
+                  "path": [
+                    "api",
+                    "info"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Registro de usuario",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"usuario_prueba\",\n    \"email\": \"prueba@example.com\",\n    \"password\": \"{{password_prueba}}\",\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registro/",
+              "path": [
+                "api",
+                "registro"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/registro/",
+                  "path": [
+                    "api",
+                    "registro"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"username\": \"usuario_prueba\",\n    \"email\": \"prueba@example.com\",\n    \"password\": \"{{password_prueba}}\",\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "auth": {
+        "type": "noauth"
+      }
+    },
+    {
+      "name": "Autenticación",
+      "description": "",
+      "item": [
+        {
+          "name": "Obtener tokens JWT",
+          "description": "",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.access) pm.collectionVariables.set(\"access_token\", r.access);",
+                  "if (r.refresh) pm.collectionVariables.set(\"refresh_token\", r.refresh);",
+                  "if (r.access) pm.collectionVariables.set(\"bearerToken\", r.access);"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/token/",
+              "path": [
+                "api",
+                "token"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/token/",
+                  "path": [
+                    "api",
+                    "token"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Renovar token de acceso",
+          "description": "",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set(\"access_token\", pm.response.json().access);"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"refresh\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/token/refresh/",
+              "path": [
+                "api",
+                "token",
+                "refresh"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/token/refresh/",
+                  "path": [
+                    "api",
+                    "token",
+                    "refresh"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"refresh\": \"{{refresh_token}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "auth": {
+        "type": "noauth"
+      }
+    },
+    {
+      "name": "Accesos",
+      "description": "",
+      "item": [
+        {
+          "name": "Acceso móvil (JWT)",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"acceso\": 1,\n    \"proximidad_confirmada\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accesos/movil/",
+              "path": [
+                "api",
+                "accesos",
+                "movil"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/accesos/movil/",
+                  "path": [
+                    "api",
+                    "accesos",
+                    "movil"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"acceso\": 1,\n    \"proximidad_confirmada\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Acceso por credencial UID (lector RFID)",
+          "description": "Autentica al lector con los encabezados X-Device-Id y X-Device-Key (no usa JWT).",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                },
+                {
+                  "key": "key",
+                  "value": "X-Device-Id",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{device_id}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"acceso\": 3, \n    \"uid\": \"RFID-DEMO-RESIDENTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "X-Device-Id",
+                "value": "{{device_id}}",
+                "description": "",
+                "type": "string"
+              },
+              {
+                "key": "X-Device-Key",
+                "value": "{{device_key}}",
+                "description": "",
+                "type": "string"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accesos/uid/",
+              "path": [
+                "api",
+                "accesos",
+                "uid"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/accesos/uid/",
+                  "path": [
+                    "api",
+                    "accesos",
+                    "uid"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"acceso\": 1,\n    \"uid\": \"{{uid_credencial}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Canje de invitación QR (público)",
+          "description": "Sin autenticación. Límite de intentos por IP (CANJE_QR_RATE, 10/minuto por defecto).",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"codigo_qr\": \"{{codigo_qr}}\",\n    \"acceso\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accesos/invitacion/",
+              "path": [
+                "api",
+                "accesos",
+                "invitacion"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/accesos/invitacion/",
+                  "path": [
+                    "api",
+                    "accesos",
+                    "invitacion"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"codigo_qr\": \"{{codigo_qr}}\",\n    \"acceso\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Personas",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar Personas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {
+              "type": "inherit",
+              "inherit": []
+            },
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/personas/",
+              "path": [
+                "api",
+                "personas"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: id, nombre, apellido (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/personas/",
+                  "path": [
+                    "api",
+                    "personas"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: id, nombre, apellido (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Crear Personas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/personas/",
+              "path": [
+                "api",
+                "personas"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/personas/",
+                  "path": [
+                    "api",
+                    "personas"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle Personas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/personas/:id/",
+              "path": [
+                "api",
+                "personas",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/personas/:id/",
+                  "path": [
+                    "api",
+                    "personas",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Reemplazar Personas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/personas/:id/",
+              "path": [
+                "api",
+                "personas",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/personas/:id/",
+                  "path": [
+                    "api",
+                    "personas",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Actualizar parcial Personas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/personas/:id/",
+              "path": [
+                "api",
+                "personas",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/personas/:id/",
+                  "path": [
+                    "api",
+                    "personas",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Eliminar Personas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "DELETE",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/personas/:id/",
+              "path": [
+                "api",
+                "personas",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/personas/:id/",
+                  "path": [
+                    "api",
+                    "personas",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Usuarios",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar Usuarios",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/",
+              "path": [
+                "api",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: id, cuenta__username, persona__nombre, persona__apellido (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/usuarios/",
+                  "path": [
+                    "api",
+                    "usuarios"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: id, cuenta__username, persona__nombre, persona__apellido (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Crear Usuarios",
+          "description": "Solo staff (IsAdminUser). En PUT/PATCH password es opcional.",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"usuario_nuevo\",\n    \"email\": \"nuevo@example.com\",\n    \"password\": \"{{password_prueba}}\",\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/",
+              "path": [
+                "api",
+                "usuarios"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/usuarios/",
+                  "path": [
+                    "api",
+                    "usuarios"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"username\": \"usuario_nuevo\",\n    \"email\": \"nuevo@example.com\",\n    \"password\": \"{{password_prueba}}\",\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle Usuarios",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/:id/",
+              "path": [
+                "api",
+                "usuarios",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/usuarios/:id/",
+                  "path": [
+                    "api",
+                    "usuarios",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Reemplazar Usuarios",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"usuario_nuevo\",\n    \"email\": \"nuevo@example.com\",\n    \"password\": \"{{password_prueba}}\",\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/:id/",
+              "path": [
+                "api",
+                "usuarios",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/usuarios/:id/",
+                  "path": [
+                    "api",
+                    "usuarios",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"username\": \"usuario_nuevo\",\n    \"email\": \"nuevo@example.com\",\n    \"password\": \"{{password_prueba}}\",\n    \"nombre\": \"Nombre\",\n    \"apellido\": \"Apellido\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Actualizar parcial Usuarios",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"otro@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/:id/",
+              "path": [
+                "api",
+                "usuarios",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/usuarios/:id/",
+                  "path": [
+                    "api",
+                    "usuarios",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"otro@example.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Eliminar Usuarios",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "DELETE",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/:id/",
+              "path": [
+                "api",
+                "usuarios",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/usuarios/:id/",
+                  "path": [
+                    "api",
+                    "usuarios",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Credenciales RFID",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar Credenciales RFID",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/credenciales-rfid/",
+              "path": [
+                "api",
+                "credenciales-rfid"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: id, uid, estado, titular (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/credenciales-rfid/",
+                  "path": [
+                    "api",
+                    "credenciales-rfid"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: id, uid, estado, titular (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Crear Credenciales RFID",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titular\": 1,\n    \"uid\": \"UID-PRUEBA-0001\",\n    \"estado\": \"activa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/credenciales-rfid/",
+              "path": [
+                "api",
+                "credenciales-rfid"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/credenciales-rfid/",
+                  "path": [
+                    "api",
+                    "credenciales-rfid"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"titular\": 1,\n    \"uid\": \"UID-PRUEBA-0001\",\n    \"estado\": \"activa\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle Credenciales RFID",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/credenciales-rfid/:id/",
+              "path": [
+                "api",
+                "credenciales-rfid",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/credenciales-rfid/:id/",
+                  "path": [
+                    "api",
+                    "credenciales-rfid",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Reemplazar Credenciales RFID",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titular\": 1,\n    \"uid\": \"UID-PRUEBA-0001\",\n    \"estado\": \"activa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/credenciales-rfid/:id/",
+              "path": [
+                "api",
+                "credenciales-rfid",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/credenciales-rfid/:id/",
+                  "path": [
+                    "api",
+                    "credenciales-rfid",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"titular\": 1,\n    \"uid\": \"UID-PRUEBA-0001\",\n    \"estado\": \"activa\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Actualizar parcial Credenciales RFID",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"estado\": \"bloqueada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/credenciales-rfid/:id/",
+              "path": [
+                "api",
+                "credenciales-rfid",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/credenciales-rfid/:id/",
+                  "path": [
+                    "api",
+                    "credenciales-rfid",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"estado\": \"bloqueada\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Eliminar Credenciales RFID",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "DELETE",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/credenciales-rfid/:id/",
+              "path": [
+                "api",
+                "credenciales-rfid",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/credenciales-rfid/:id/",
+                  "path": [
+                    "api",
+                    "credenciales-rfid",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dispositivos de acceso",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar Dispositivos de acceso",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dispositivos-acceso/",
+              "path": [
+                "api",
+                "dispositivos-acceso"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: id, nombre, punto_acceso, activo (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/dispositivos-acceso/",
+                  "path": [
+                    "api",
+                    "dispositivos-acceso"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: id, nombre, punto_acceso, activo (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Crear Dispositivos de acceso",
+          "description": "Solo staff. La respuesta de creación incluye la clave una sola vez.",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"punto_acceso\": 1,\n    \"nombre\": \"Lector portón\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dispositivos-acceso/",
+              "path": [
+                "api",
+                "dispositivos-acceso"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/dispositivos-acceso/",
+                  "path": [
+                    "api",
+                    "dispositivos-acceso"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"punto_acceso\": 1,\n    \"nombre\": \"Lector portón\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle Dispositivos de acceso",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dispositivos-acceso/:id/",
+              "path": [
+                "api",
+                "dispositivos-acceso",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/dispositivos-acceso/:id/",
+                  "path": [
+                    "api",
+                    "dispositivos-acceso",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Reemplazar Dispositivos de acceso",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"punto_acceso\": 1,\n    \"nombre\": \"Lector portón\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dispositivos-acceso/:id/",
+              "path": [
+                "api",
+                "dispositivos-acceso",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/dispositivos-acceso/:id/",
+                  "path": [
+                    "api",
+                    "dispositivos-acceso",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"punto_acceso\": 1,\n    \"nombre\": \"Lector portón\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Actualizar parcial Dispositivos de acceso",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"activo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dispositivos-acceso/:id/",
+              "path": [
+                "api",
+                "dispositivos-acceso",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/dispositivos-acceso/:id/",
+                  "path": [
+                    "api",
+                    "dispositivos-acceso",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"activo\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Eliminar Dispositivos de acceso",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "DELETE",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dispositivos-acceso/:id/",
+              "path": [
+                "api",
+                "dispositivos-acceso",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/dispositivos-acceso/:id/",
+                  "path": [
+                    "api",
+                    "dispositivos-acceso",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Rotar clave del lector",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dispositivos-acceso/:id/rotar-clave/",
+              "path": [
+                "api",
+                "dispositivos-acceso",
+                ":id",
+                "rotar-clave"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/dispositivos-acceso/:id/rotar-clave/",
+                  "path": [
+                    "api",
+                    "dispositivos-acceso",
+                    ":id",
+                    "rotar-clave"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Terrenos",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar Terrenos",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/terrenos/",
+              "path": [
+                "api",
+                "terrenos"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: id, nombre, administrador, duracion_invitacion_minutos (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/terrenos/",
+                  "path": [
+                    "api",
+                    "terrenos"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: id, nombre, administrador, duracion_invitacion_minutos (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Crear Terrenos",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Condominio Prueba\",\n    \"administrador\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/terrenos/",
+              "path": [
+                "api",
+                "terrenos"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/terrenos/",
+                  "path": [
+                    "api",
+                    "terrenos"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"nombre\": \"Condominio Prueba\",\n    \"administrador\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle Terrenos",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/terrenos/:id/",
+              "path": [
+                "api",
+                "terrenos",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/terrenos/:id/",
+                  "path": [
+                    "api",
+                    "terrenos",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Reemplazar Terrenos",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Condominio Prueba\",\n    \"administrador\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/terrenos/:id/",
+              "path": [
+                "api",
+                "terrenos",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/terrenos/:id/",
+                  "path": [
+                    "api",
+                    "terrenos",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"nombre\": \"Condominio Prueba\",\n    \"administrador\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Actualizar parcial Terrenos",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Condominio Renombrado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/terrenos/:id/",
+              "path": [
+                "api",
+                "terrenos",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/terrenos/:id/",
+                  "path": [
+                    "api",
+                    "terrenos",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"nombre\": \"Condominio Renombrado\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Eliminar Terrenos",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "DELETE",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/terrenos/:id/",
+              "path": [
+                "api",
+                "terrenos",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/terrenos/:id/",
+                  "path": [
+                    "api",
+                    "terrenos",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Cambiar duración predeterminada de invitaciones",
+          "description": "Solo el administrador del terreno. Afecta a invitaciones nuevas y queda auditado.",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"duracion_minutos\": 60\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/terrenos/:id/duracion-invitacion/",
+              "path": [
+                "api",
+                "terrenos",
+                ":id",
+                "duracion-invitacion"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/terrenos/:id/duracion-invitacion/",
+                  "path": [
+                    "api",
+                    "terrenos",
+                    ":id",
+                    "duracion-invitacion"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"duracion_minutos\": 60\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Viviendas",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar Viviendas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/viviendas/",
+              "path": [
+                "api",
+                "viviendas"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: id, identificador, tipo, terreno (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/viviendas/",
+                  "path": [
+                    "api",
+                    "viviendas"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: id, identificador, tipo, terreno (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Crear Viviendas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"terreno\": 1,\n    \"identificador\": \"Casa 99\",\n    \"tipo\": \"casa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/viviendas/",
+              "path": [
+                "api",
+                "viviendas"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/viviendas/",
+                  "path": [
+                    "api",
+                    "viviendas"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"terreno\": 1,\n    \"identificador\": \"Casa 99\",\n    \"tipo\": \"casa\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle Viviendas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/viviendas/:id/",
+              "path": [
+                "api",
+                "viviendas",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/viviendas/:id/",
+                  "path": [
+                    "api",
+                    "viviendas",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Reemplazar Viviendas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"terreno\": 1,\n    \"identificador\": \"Casa 99\",\n    \"tipo\": \"casa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/viviendas/:id/",
+              "path": [
+                "api",
+                "viviendas",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/viviendas/:id/",
+                  "path": [
+                    "api",
+                    "viviendas",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"terreno\": 1,\n    \"identificador\": \"Casa 99\",\n    \"tipo\": \"casa\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Actualizar parcial Viviendas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"identificador\": \"Casa 100\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/viviendas/:id/",
+              "path": [
+                "api",
+                "viviendas",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/viviendas/:id/",
+                  "path": [
+                    "api",
+                    "viviendas",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"identificador\": \"Casa 100\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Eliminar Viviendas",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "DELETE",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/viviendas/:id/",
+              "path": [
+                "api",
+                "viviendas",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/viviendas/:id/",
+                  "path": [
+                    "api",
+                    "viviendas",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Puntos de acceso",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar Puntos de acceso",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/puntos-acceso/",
+              "path": [
+                "api",
+                "puntos-acceso"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: id, nombre, tipo, terreno, activo (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/puntos-acceso/",
+                  "path": [
+                    "api",
+                    "puntos-acceso"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: id, nombre, tipo, terreno, activo (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Crear Puntos de acceso",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"terreno\": 1,\n    \"vivienda\": null,\n    \"nombre\": \"Portón norte\",\n    \"tipo\": \"porton\",\n    \"uso\": \"comun\",\n    \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/puntos-acceso/",
+              "path": [
+                "api",
+                "puntos-acceso"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/puntos-acceso/",
+                  "path": [
+                    "api",
+                    "puntos-acceso"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"terreno\": 1,\n    \"vivienda\": null,\n    \"nombre\": \"Portón norte\",\n    \"tipo\": \"porton\",\n    \"uso\": \"comun\",\n    \"activo\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle Puntos de acceso",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/puntos-acceso/:id/",
+              "path": [
+                "api",
+                "puntos-acceso",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/puntos-acceso/:id/",
+                  "path": [
+                    "api",
+                    "puntos-acceso",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Reemplazar Puntos de acceso",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"terreno\": 1,\n    \"vivienda\": null,\n    \"nombre\": \"Portón norte\",\n    \"tipo\": \"porton\",\n    \"uso\": \"comun\",\n    \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/puntos-acceso/:id/",
+              "path": [
+                "api",
+                "puntos-acceso",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/puntos-acceso/:id/",
+                  "path": [
+                    "api",
+                    "puntos-acceso",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"terreno\": 1,\n    \"vivienda\": null,\n    \"nombre\": \"Portón norte\",\n    \"tipo\": \"porton\",\n    \"uso\": \"comun\",\n    \"activo\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Actualizar parcial Puntos de acceso",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"activo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/puntos-acceso/:id/",
+              "path": [
+                "api",
+                "puntos-acceso",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/puntos-acceso/:id/",
+                  "path": [
+                    "api",
+                    "puntos-acceso",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"activo\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Eliminar Puntos de acceso",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "DELETE",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/puntos-acceso/:id/",
+              "path": [
+                "api",
+                "puntos-acceso",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/puntos-acceso/:id/",
+                  "path": [
+                    "api",
+                    "puntos-acceso",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vínculos laborales",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar Vínculos laborales",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-laborales/",
+              "path": [
+                "api",
+                "vinculos-laborales"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: id, funcion, persona, terreno, activo (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-laborales/",
+                  "path": [
+                    "api",
+                    "vinculos-laborales"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: id, funcion, persona, terreno, activo (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Crear Vínculos laborales",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"persona\": 1,\n    \"terreno\": 1,\n    \"funcion\": \"Conserje\",\n    \"perfil\": \"trabajador\",\n    \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-laborales/",
+              "path": [
+                "api",
+                "vinculos-laborales"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-laborales/",
+                  "path": [
+                    "api",
+                    "vinculos-laborales"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"persona\": 1,\n    \"terreno\": 1,\n    \"funcion\": \"Conserje\",\n    \"perfil\": \"trabajador\",\n    \"activo\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle Vínculos laborales",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-laborales/:id/",
+              "path": [
+                "api",
+                "vinculos-laborales",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-laborales/:id/",
+                  "path": [
+                    "api",
+                    "vinculos-laborales",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Reemplazar Vínculos laborales",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"persona\": 1,\n    \"terreno\": 1,\n    \"funcion\": \"Conserje\",\n    \"perfil\": \"trabajador\",\n    \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-laborales/:id/",
+              "path": [
+                "api",
+                "vinculos-laborales",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-laborales/:id/",
+                  "path": [
+                    "api",
+                    "vinculos-laborales",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"persona\": 1,\n    \"terreno\": 1,\n    \"funcion\": \"Conserje\",\n    \"perfil\": \"trabajador\",\n    \"activo\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Actualizar parcial Vínculos laborales",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"activo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-laborales/:id/",
+              "path": [
+                "api",
+                "vinculos-laborales",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-laborales/:id/",
+                  "path": [
+                    "api",
+                    "vinculos-laborales",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"activo\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Eliminar Vínculos laborales",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "DELETE",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-laborales/:id/",
+              "path": [
+                "api",
+                "vinculos-laborales",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-laborales/:id/",
+                  "path": [
+                    "api",
+                    "vinculos-laborales",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Permisos de punto",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar Permisos de punto",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/permisos-punto/",
+              "path": [
+                "api",
+                "permisos-punto"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: vinculo_laboral, punto_acceso (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/permisos-punto/",
+                  "path": [
+                    "api",
+                    "permisos-punto"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: vinculo_laboral, punto_acceso (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Crear Permisos de punto",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"vinculo_laboral\": 1,\n    \"punto_acceso\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/permisos-punto/",
+              "path": [
+                "api",
+                "permisos-punto"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/permisos-punto/",
+                  "path": [
+                    "api",
+                    "permisos-punto"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"vinculo_laboral\": 1,\n    \"punto_acceso\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle Permisos de punto",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/permisos-punto/:id/",
+              "path": [
+                "api",
+                "permisos-punto",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1-1",
+                  "description": "Clave compuesta vinculo_laboral-punto_acceso, ej. 1-2",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/permisos-punto/:id/",
+                  "path": [
+                    "api",
+                    "permisos-punto",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1-1",
+                      "description": "Clave compuesta vinculo_laboral-punto_acceso, ej. 1-2",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Reemplazar Permisos de punto",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"vinculo_laboral\": 1,\n    \"punto_acceso\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/permisos-punto/:id/",
+              "path": [
+                "api",
+                "permisos-punto",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1-1",
+                  "description": "Clave compuesta vinculo_laboral-punto_acceso, ej. 1-2",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/permisos-punto/:id/",
+                  "path": [
+                    "api",
+                    "permisos-punto",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1-1",
+                      "description": "Clave compuesta vinculo_laboral-punto_acceso, ej. 1-2",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"vinculo_laboral\": 1,\n    \"punto_acceso\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Actualizar parcial Permisos de punto",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"vinculo_laboral\": 1,\n    \"punto_acceso\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/permisos-punto/:id/",
+              "path": [
+                "api",
+                "permisos-punto",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1-1",
+                  "description": "Clave compuesta vinculo_laboral-punto_acceso, ej. 1-2",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/permisos-punto/:id/",
+                  "path": [
+                    "api",
+                    "permisos-punto",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1-1",
+                      "description": "Clave compuesta vinculo_laboral-punto_acceso, ej. 1-2",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"vinculo_laboral\": 1,\n    \"punto_acceso\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Eliminar Permisos de punto",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "DELETE",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/permisos-punto/:id/",
+              "path": [
+                "api",
+                "permisos-punto",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1-1",
+                  "description": "Clave compuesta vinculo_laboral-punto_acceso, ej. 1-2",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/permisos-punto/:id/",
+                  "path": [
+                    "api",
+                    "permisos-punto",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1-1",
+                      "description": "Clave compuesta vinculo_laboral-punto_acceso, ej. 1-2",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vínculos vivienda",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar Vínculos vivienda",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-vivienda/",
+              "path": [
+                "api",
+                "vinculos-vivienda"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: persona, vivienda, rol (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-vivienda/",
+                  "path": [
+                    "api",
+                    "vinculos-vivienda"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: persona, vivienda, rol (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Crear Vínculos vivienda",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"persona\": 1,\n    \"vivienda\": 1,\n    \"rol\": \"conviviente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-vivienda/",
+              "path": [
+                "api",
+                "vinculos-vivienda"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-vivienda/",
+                  "path": [
+                    "api",
+                    "vinculos-vivienda"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"persona\": 1,\n    \"vivienda\": 1,\n    \"rol\": \"conviviente\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle Vínculos vivienda",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-vivienda/:id/",
+              "path": [
+                "api",
+                "vinculos-vivienda",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1-1",
+                  "description": "Clave compuesta persona-vivienda, ej. 1-2",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-vivienda/:id/",
+                  "path": [
+                    "api",
+                    "vinculos-vivienda",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1-1",
+                      "description": "Clave compuesta persona-vivienda, ej. 1-2",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Reemplazar Vínculos vivienda",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"persona\": 1,\n    \"vivienda\": 1,\n    \"rol\": \"conviviente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-vivienda/:id/",
+              "path": [
+                "api",
+                "vinculos-vivienda",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1-1",
+                  "description": "Clave compuesta persona-vivienda, ej. 1-2",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-vivienda/:id/",
+                  "path": [
+                    "api",
+                    "vinculos-vivienda",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1-1",
+                      "description": "Clave compuesta persona-vivienda, ej. 1-2",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"persona\": 1,\n    \"vivienda\": 1,\n    \"rol\": \"conviviente\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Actualizar parcial Vínculos vivienda",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"rol\": \"arrendatario\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-vivienda/:id/",
+              "path": [
+                "api",
+                "vinculos-vivienda",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1-1",
+                  "description": "Clave compuesta persona-vivienda, ej. 1-2",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-vivienda/:id/",
+                  "path": [
+                    "api",
+                    "vinculos-vivienda",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1-1",
+                      "description": "Clave compuesta persona-vivienda, ej. 1-2",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"rol\": \"arrendatario\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Eliminar Vínculos vivienda",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "DELETE",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vinculos-vivienda/:id/",
+              "path": [
+                "api",
+                "vinculos-vivienda",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1-1",
+                  "description": "Clave compuesta persona-vivienda, ej. 1-2",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/vinculos-vivienda/:id/",
+                  "path": [
+                    "api",
+                    "vinculos-vivienda",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1-1",
+                      "description": "Clave compuesta persona-vivienda, ej. 1-2",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invitaciones",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar invitaciones",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invitaciones/",
+              "path": [
+                "api",
+                "invitaciones"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: id, emitida_en, vence_en, estado, nombre_invitado, acceso (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitaciones/",
+                  "path": [
+                    "api",
+                    "invitaciones"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: id, emitida_en, vence_en, estado, nombre_invitado, acceso (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Crear invitación",
+          "description": "Solo se envían nombre_invitado y acceso; cualquier otro campo da 400.",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre_invitado\": \"Invitado Prueba\",\n    \"acceso\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invitaciones/",
+              "path": [
+                "api",
+                "invitaciones"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitaciones/",
+                  "path": [
+                    "api",
+                    "invitaciones"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"nombre_invitado\": \"Invitado Prueba\",\n    \"acceso\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle invitación",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invitaciones/:id/",
+              "path": [
+                "api",
+                "invitaciones",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitaciones/:id/",
+                  "path": [
+                    "api",
+                    "invitaciones",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Imagen QR de la invitación",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invitaciones/:id/qr/",
+              "path": [
+                "api",
+                "invitaciones",
+                ":id",
+                "qr"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitaciones/:id/qr/",
+                  "path": [
+                    "api",
+                    "invitaciones",
+                    ":id",
+                    "qr"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Revocar invitación",
+          "description": "Solicitante o administrador del terreno. Sin cuerpo.",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invitaciones/:id/revocar/",
+              "path": [
+                "api",
+                "invitaciones",
+                ":id",
+                "revocar"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitaciones/:id/revocar/",
+                  "path": [
+                    "api",
+                    "invitaciones",
+                    ":id",
+                    "revocar"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Ajustar duración de invitación vigente",
+          "description": "Solo el administrador del terreno. Recalcula vence_en y queda auditado.",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"duracion_minutos\": 120\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invitaciones/:id/ajustar-duracion/",
+              "path": [
+                "api",
+                "invitaciones",
+                ":id",
+                "ajustar-duracion"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/invitaciones/:id/ajustar-duracion/",
+                  "path": [
+                    "api",
+                    "invitaciones",
+                    ":id",
+                    "ajustar-duracion"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"duracion_minutos\": 120\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cambios de duración",
+      "description": "",
+      "item": [
+        {
+          "name": "Listar auditoría de duración",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cambios-duracion/",
+              "path": [
+                "api",
+                "cambios-duracion"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: id, fecha_hora, alcance, terreno (prefijo - para descendente)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/cambios-duracion/",
+                  "path": [
+                    "api",
+                    "cambios-duracion"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: id, fecha_hora, alcance, terreno (prefijo - para descendente)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle cambio de duración",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cambios-duracion/:id/",
+              "path": [
+                "api",
+                "cambios-duracion",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/cambios-duracion/:id/",
+                  "path": [
+                    "api",
+                    "cambios-duracion",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registros de acceso",
+      "description": "",
+      "item": [
+        {
+          "name": "Historial de accesos",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros-acceso/",
+              "path": [
+                "api",
+                "registros-acceso"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "description": "Página (10 por defecto)",
+                  "type": "string"
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "description": "Tamaño de página, máximo 100",
+                  "type": "string"
+                },
+                {
+                  "key": "ordering",
+                  "value": "",
+                  "description": "Ordenar por: id, fecha_hora, resultado, medio, punto_acceso, persona (prefijo - para descendente)",
+                  "type": "string"
+                },
+                {
+                  "key": "persona",
+                  "value": "",
+                  "description": "ID de persona",
+                  "type": "string"
+                },
+                {
+                  "key": "terreno",
+                  "value": "",
+                  "description": "ID de terreno",
+                  "type": "string"
+                },
+                {
+                  "key": "acceso",
+                  "value": "",
+                  "description": "ID de punto de acceso",
+                  "type": "string"
+                },
+                {
+                  "key": "resultado",
+                  "value": "",
+                  "description": "Resultado",
+                  "type": "string"
+                },
+                {
+                  "key": "medio",
+                  "value": "",
+                  "description": "Medio",
+                  "type": "string"
+                },
+                {
+                  "key": "desde",
+                  "value": "",
+                  "description": "Desde (ISO 8601)",
+                  "type": "string"
+                },
+                {
+                  "key": "hasta",
+                  "value": "",
+                  "description": "Hasta (ISO 8601)",
+                  "type": "string"
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/registros-acceso/",
+                  "path": [
+                    "api",
+                    "registros-acceso"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "description": "Página (10 por defecto)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "",
+                      "description": "Tamaño de página, máximo 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "ordering",
+                      "value": "",
+                      "description": "Ordenar por: id, fecha_hora, resultado, medio, punto_acceso, persona (prefijo - para descendente)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "persona",
+                      "value": "",
+                      "description": "ID de persona",
+                      "disabled": false
+                    },
+                    {
+                      "key": "terreno",
+                      "value": "",
+                      "description": "ID de terreno",
+                      "disabled": false
+                    },
+                    {
+                      "key": "acceso",
+                      "value": "",
+                      "description": "ID de punto de acceso",
+                      "disabled": false
+                    },
+                    {
+                      "key": "resultado",
+                      "value": "",
+                      "description": "Resultado",
+                      "disabled": false
+                    },
+                    {
+                      "key": "medio",
+                      "value": "",
+                      "description": "Medio",
+                      "disabled": false
+                    },
+                    {
+                      "key": "desde",
+                      "value": "",
+                      "description": "Desde (ISO 8601)",
+                      "disabled": false
+                    },
+                    {
+                      "key": "hasta",
+                      "value": "",
+                      "description": "Hasta (ISO 8601)",
+                      "disabled": false
+                    }
+                  ],
+                  "variable": []
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        },
+        {
+          "name": "Detalle registro",
+          "description": "",
+          "event": [],
+          "auth": {},
+          "request": {
+            "auth": {},
+            "method": "GET",
+            "body": {},
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/registros-acceso/:id/",
+              "path": [
+                "api",
+                "registros-acceso",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "ID numérico",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/registros-acceso/:id/",
+                  "path": [
+                    "api",
+                    "registros-acceso",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "1",
+                      "description": "ID numérico",
+                      "disabled": false
+                    }
+                  ]
+                },
+                "body": {}
+              },
+              "cookie": []
+            }
+          ],
+          "protocolProfileBehavior": {
+            "strictSSL": false,
+            "followRedirects": true
+          }
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://13.216.91.39",
+      "type": "string"
+    },
+    {
+      "key": "bearerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password_prueba",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "device_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "device_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "codigo_qr",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "event": [],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{bearerToken}}",
+        "type": "string"
+      }
+    ]
+  }
+}
